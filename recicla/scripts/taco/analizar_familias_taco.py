@@ -9,7 +9,7 @@ import cv2
 BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "datasets" / "taco" / "data"
 ANNOTATIONS_FILE = DATA_DIR / "annotations.json"
-OUTPUT_DIR = BASE_DIR / "analisis_taco"
+OUTPUT_DIR = BASE_DIR / "scripts" / "taco" / "analisis_familias_taco"
 
 # Familias iniciales
 FAMILIAS = {
