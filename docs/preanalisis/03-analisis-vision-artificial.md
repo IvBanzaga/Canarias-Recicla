@@ -42,7 +42,7 @@ Los valores de aceptación numéricos **no están confirmados**. La recomendaci�
 
 ## 5. Vídeo
 
-El propietario confirma que el análisis de vídeo está dentro del MVP. El dossier propone MP4, 15–20 segundos, 30–50 MB y muestreo aproximado de 1 fotograma/segundo. Son límites candidatos, no probados. Recomiendo comenzar con el extremo bajo (15 s, 30 MB y no más de 15 fotogramas) como hipótesis de prueba; confirmar resolución, códec, RAM/CPU y tiempo completo a través de Cloudflare. Decodificar secuencialmente, limitar fotogramas, consolidar por clase y ventana temporal, y eliminar el temporal siempre. Si el flujo no cumple los límites, ajustar el muestreo/límites o reestimar la solución; no retirar vídeo sin autorización.
+El propietario confirma que el análisis de vídeo está dentro del MVP. El dossier propone MP4, 15–20 segundos, 30–50 MB y muestreo aproximado de 1 fotograma/segundo. Son límites candidatos, no probados. Recomiendo comenzar con el extremo bajo (15 s, 30 MB y no más de 15 fotogramas) como hipótesis de prueba; confirmar resolución, códec, RAM/CPU y tiempo completo por la ruta local y, cuando se decida, por la entrada HTTPS de producción. Decodificar secuencialmente, limitar fotogramas, consolidar por clase y ventana temporal, y eliminar el temporal siempre. Si el flujo no cumple los límites, ajustar el muestreo/límites o reestimar la solución; no retirar vídeo sin autorización.
 
 IoU puede ayudar a agrupar cajas entre fotogramas próximos; ByteTrack queda aplazado. La consolidación no debe contabilizar detecciones repetidas como objetos distintos sin advertirlo. Si la ruta síncrona supera los timeouts, primero ajustar límites y procesamiento; solo evaluar una alternativa sencilla si las mediciones lo exigen.
 

@@ -6,7 +6,7 @@
 
 - Prefijo recomendado: `/api/v1`.
 - JSON UTF-8 para lecturas/respuestas; `multipart/form-data` para archivos.
-- HTTPS en producción; el backend escucha solo en loopback cuando `cloudflared` es el único intermediario.
+- HTTPS en producción; el backend puede escuchar en loopback si se elige un proxy/túnel local como entrada. El método de publicación aún no está seleccionado ni configurado.
 - Ninguna ruta devuelve ruta local, excepción, stack trace, nombre original del archivo o secreto.
 - `request_id` correlaciona logs sin incluir contenido del archivo.
 - Cada límite numérico de archivo, dimensiones, duración, fotogramas, concurrencia y timeout queda configurado por servidor y documentado; cliente no puede aumentarlo.
@@ -79,7 +79,7 @@ Validaciones server-side:
 5. Nombre temporal aleatorio; almacenamiento fuera del webroot, permisos mínimos; cerrar y eliminar en `finally`.
 6. Limitar concurrencia para no agotar RAM/CPU; responder explícitamente al exceso.
 
-Límites del dossier (MP4 15–20 s, 30–50 MB, ~1 fps) son propuestas iniciales no validadas. Recomendación de primera prueba: empezar por la cota baja, 15 s/30 MB/≤15 fotogramas, y medir todo el camino Vercel → Cloudflare → Ubuntu antes de publicar. Vídeo permanece en el alcance; si no cumple, ajustar límites o reestimar la implementación en lugar de omitirlo automáticamente. Límite de imagen queda pendiente.
+Límites del dossier (MP4 15–20 s, 30–50 MB, ~1 fps) son propuestas iniciales no validadas. Recomendación de primera prueba: empezar por la cota baja, 15 s/30 MB/≤15 fotogramas, y medir primero localmente; antes de publicar, medir además el camino navegador/Vercel → entrada HTTPS seleccionada → Ubuntu. Vídeo permanece en el alcance; si no cumple, ajustar límites o reestimar la implementación en lugar de omitirlo automáticamente. Límite de imagen queda pendiente.
 
 ## 5. Errores estables
 

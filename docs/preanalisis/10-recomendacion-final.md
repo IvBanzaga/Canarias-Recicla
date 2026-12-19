@@ -11,7 +11,7 @@ Continuar con un MVP progresivo, pequeño y verificable:
 3. JSON validado, de solo lectura, para catálogo y territorios inicialmente.
 4. YOLO26n COCO como **baseline experimental**, no como detector aprobado para reciclaje.
 5. OpenCV si la prueba requiere decodificación/muestreo de vídeo.
-6. Cloudflare Tunnel como entrada candidata al backend, previa prueba de dominio, conectividad y timeout.
+6. Dejar pendiente la elección de la entrada HTTPS para conectar Vercel con la API Ubuntu; evaluar opciones cuando se autorice el despliegue.
 7. Cohere como asistente requerido del MVP, limitado a explicar resultados y orientaciones respaldadas por el catálogo/detecciones. La UI puede invocarlo bajo demanda para controlar coste. No enviar medios.
 8. Sin cuentas, base de datos, colas, Redis, Docker, microservicios ni Security Center en la primera fase.
 
@@ -37,7 +37,7 @@ Subida segura de formatos admitidos, YOLO con versión identificada, resultados 
 
 ### Fase C — Vídeo
 
-Procesamiento secuencial de MP4 corto y consolidación sencilla. Medir bytes, duración, códec, RAM/CPU y timeout de Cloudflare. Si no cumple, ajustar límites/procesamiento y reestimar; no retirar la función confirmada ni añadir una cola sin demostrar necesidad.
+Procesamiento secuencial de MP4 corto y consolidación sencilla. Medir bytes, duración, códec, RAM/CPU y timeout en local y, más adelante, en la entrada HTTPS seleccionada. Si no cumple, ajustar límites/procesamiento y reestimar; no retirar la función confirmada ni añadir una cola sin demostrar necesidad.
 
 ### Fase D — Asistente Cohere
 
@@ -53,7 +53,7 @@ Los criterios funcionales del dossier se mantienen. Antes de declarar el MVP lis
 - Tamaño/duración/fotogramas máximos y resultado al exceder límites.
 - Cero persistencia intencional de fotos/vídeos tras procesar y revisión de logs.
 - Fuentes territoriales y vigencia explícitas; pendientes no se presentan como verificados.
-- Modo degradado si YOLO, Tunnel o Cohere no están disponibles.
+- Modo degradado si YOLO, la entrada HTTPS elegida o Cohere no están disponibles.
 - Pruebas de API, UI y flujos completos ejecutadas con resultados registrados.
 
 **No hay métricas de calidad, rendimiento o seguridad verificadas en este preanálisis.**
@@ -66,7 +66,7 @@ Los criterios funcionales del dossier se mantienen. Antes de declarar el MVP lis
 | Alta | ¿Cuáles son las 3–5 clases iniciales y qué asociaciones se consideran suficientemente seguras? |
 | Alta | ¿Qué límites iniciales de duración, tamaño, resolución y muestreo se aplicarán al vídeo? |
 | Alta | ¿Quién valida fuentes/guías por municipio y se responsabiliza de su revisión? |
-| Alta | Confirmar datos del host/red y la disponibilidad de dominio/Cloudflare sin compartir secretos ni IP públicas en el chat |
+| Alta | Confirmar las condiciones de red del host y elegir la futura entrada HTTPS sin compartir secretos ni IP públicas en el chat |
 | Media | ¿Qué modelo, modalidad de clave y presupuesto se autorizan para el asistente Cohere requerido? |
 | Media | ¿Qué umbral de precisión/recall por clase acepta el proyecto como demostración? |
 | Media | ¿Qué conjunto de fotos autorizado se usará y quién confirma sus derechos/consentimiento? |

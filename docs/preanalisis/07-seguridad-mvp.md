@@ -9,7 +9,7 @@
 3. Modelo puede producir falsos positivos, falsos negativos y clases ambiguas.
 4. Catálogo es información editorial: las instrucciones solo son confiables dentro de su fuente/territorio/vigencia.
 5. Cohere es un componente requerido del MVP y proveedor externo; solo recibe datos de texto aprobados, nunca medios en este diseño.
-6. Cloudflare es proxy público; el backend confía en cabeceras proxy solo si vienen de la ruta confiable.
+6. La ruta de ingress pública está pendiente de decisión; el backend no debe confiar en cabeceras de proxy salvo que lleguen por un intermediario elegido y confiable.
 
 ## 2. Riesgos y controles mínimos
 
@@ -17,7 +17,7 @@
 |---|---|---|
 | Archivo malicioso o formato falsificado | Allowlist; validar firma y decodificar; reescribir imagen a formato aceptado; nombre aleatorio; no usar ruta/filename del cliente | Casos válidos y negativos, tipo falso y archivo corrupto |
 | Agotamiento de RAM/disco/CPU | Límites de bytes, píxeles, duración, fotogramas, tiempo, concurrencia y temporales; procesar vídeo secuencialmente; controlar temporales | Carga máxima simultánea y monitorización de memoria/espacio en servidor |
-| Abuso de API pública | Rate limit y backoff; limitar operaciones costosas; origen escuchando en loopback; regla de Cloudflare compatible con plan y política | Prueba de límite autorizada; evidencia de acceso directo al origen bloqueado |
+| Abuso de API pública | Rate limit y backoff; limitar operaciones costosas; origen escuchando en loopback detrás del ingress aprobado | Prueba de límites autorizada y evidencia de que no se puede eludir la entrada aprobada |
 | Error de recomendación | Clases no son material; catálogo versionado; solo reglas con fuente; mostrar confianza/ambigüedad y servicio oficial | Casos de botella/material ambiguo y ficha pendiente |
 | Exposición de datos | Retención cero de medios tras procesar; no loggear contenido, EXIF, filename ni datos personales; aviso al usuario; Cohere solo con texto mínimo | Inspección de logs/temporales y revisión de aviso |
 | Fuga de clave Cohere | Clave solo en backend/gestor de secretos; nunca `VITE_`, Git, logs o respuesta HTTP | Búsqueda autorizada de nombres/config y verificación de panel sin revelar valor |
@@ -45,10 +45,10 @@ OWASP advierte que MIME puede falsificarse, que firma no basta sola y recomienda
 
 - Frontend/API solo por HTTPS en producción.
 - CORS limitado a los dominios reales del frontend y al origen localhost de desarrollo; no agregar comodines por conveniencia.
-- Backend ligado a loopback cuando el único acceso público entra por Tunnel.
+- Backend ligado a loopback si la futura entrada HTTPS funciona mediante un intermediario local.
 - No abrir puertos entrantes del router para el MVP; no alterar SSH/Firewall remoto sin autorización y plan de cambio.
 - Obtener IP cliente para rate limit únicamente desde cabeceras de proxy si la petición procede de la ruta confiable; ignorar `X-Forwarded-For` arbitrario.
-- Cloudflare Tunnel no resuelve disponibilidad, timeout, configuración CORS ni abuso por sí solo.
+- Ninguna solución de ingress resuelve por sí sola disponibilidad, timeout, configuración CORS ni abuso.
 
 ## 5. Cohere, privacidad y fallos
 

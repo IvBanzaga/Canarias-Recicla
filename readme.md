@@ -1,96 +1,151 @@
-![PHP](https://img.shields.io/badge/PHP-8.x-777BB4?style=for-the-badge&logo=php)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript)
-![Tailwind](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql)
-![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase)
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=for-the-badge&logo=node.js)
-![Apache](https://img.shields.io/badge/Apache-D22128?style=for-the-badge&logo=apache)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git)
-![Leaflet](https://img.shields.io/badge/Leaflet-199E4A?style=for-the-badge&logo=leaflet)
-![Android_Studio](https://img.shields.io/badge/Android_Studio-3DDC84?style=for-the-badge&logo=android-studio)
-![Google_Chrome](https://img.shields.io/badge/Google_Chrome-4285F4?style=for-the-badge&logo=google-chrome)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?style=for-the-badge&logo=cloudflare)
+# Recicla Canarias
 
-# Nombre del proyecto
+Aplicación web inicial para consultar información sobre residuos en Tenerife.
+El frontend React + Vite se comunica con una API FastAPI que sirve un catálogo
+JSON demostrativo.
 
-Breve descripción: qué hace el proyecto y por qué existe.
-
-## Tabla de contenidos
-- [Estado](#estado)
-- [Características](#características)
-- [Requisitos](#requisitos)
-- [Instalación](#instalación)
-- [Uso](#uso)
-- [Configuración](#configuración)
-- [Desarrollo](#desarrollo)
-- [Pruebas](#pruebas)
-- [Contribuir](#contribuir)
-- [Licencia](#licencia)
-- [Autor](#autor)
-
-## Estado
-Estado actual del proyecto (ej.: experimental, en desarrollo, producción).
-
-## Características
-- Característica principal 1
-- Característica principal 2
-- Característica opcional
+> Las fichas son ejemplos pendientes de validación municipal. Este scaffold no
+> implementa buscador, reconocimiento por fotografía o vídeo, YOLO, OpenCV ni
+> integración con Cohere.
 
 ## Requisitos
-- Sistema operativo: Ubuntu 24.04+ (o similar)
-- Dependencias: listar herramientas/paquetes necesarios
 
-## Instalación
-1. Clonar el repositorio:
-    ```bash
-    git clone <REPO_URL>
-    cd <REPO_DIR>
-    ```
-2. Instalar dependencias:
-    ```bash
-    # ejemplo con npm
-    npm install
-    ```
-    Ajustar según el lenguaje/herramientas del proyecto.
-
-## Uso
-Ejemplos básicos para ejecutar el proyecto:
-```bash
-# comando para iniciar
-npm start
-# o
-./run.sh
-```
-Incluir ejemplos de entrada/salida y capturas de casos de uso.
+- Node.js 22.12 o posterior y npm.
+- Python 3.10 o posterior.
 
 ## Configuración
-Variables y archivos de configuración:
-- .env: describir variables necesarias (NOMBRE, API_KEY, etc.)
-- config/*.yml: opciones principales
 
-## Desarrollo
-Pasos para contribuir y entorno de desarrollo:
+Los ejemplos de entorno están separados por componente:
+
+- Copiar `frontend/.env.example` como `frontend/.env.local`.
+- Copiar `backend/.env.example` como `backend/.env`.
+
+`COHERE_API_KEY` es solo un placeholder reservado para una integración futura;
+el scaffold no lo utiliza. No guardes claves reales en Git.
+
+## Arquitectura objetivo
+
+- **Vercel:** publicar únicamente el frontend estático de `frontend/` (`npm run
+  build`, salida `dist`). No alojar FastAPI, YOLO, OpenCV ni el catálogo como
+  funciones de Vercel.
+- **Ubuntu Server:** alojar FastAPI, el catálogo JSON y, más adelante, el
+  procesamiento de medios y la integración Cohere.
+- **Configuración separada:** en desarrollo, `VITE_API_URL` apunta a
+  `http://localhost:8000` y `FRONTEND_ORIGINS` permite `http://localhost:5173`.
+  En Vercel se configurará `VITE_API_URL` con la URL HTTPS futura del backend;
+  en Ubuntu, `FRONTEND_ORIGINS` con el origen exacto del frontend publicado.
+- Las claves, incluida `COHERE_API_KEY`, pertenecen únicamente al entorno del
+  backend. No añadir secretos a variables `VITE_*`.
+
+El backend actual no depende de Vercel y CORS sólo permite los métodos que
+implementa hoy (`GET`). Al incorporar rutas de carga de archivos habrá que
+ampliarlo de forma explícita. No se ha configurado ningún proyecto, variable
+productiva, servicio de Ubuntu, proxy, túnel, dominio ni despliegue. La forma
+segura de exponer la API por HTTPS y su configuración siguen pendientes.
+
+## Instalación
+
+Desde la raíz del repositorio, en PowerShell:
+
+```powershell
+Copy-Item frontend\.env.example frontend\.env.local
+Copy-Item backend\.env.example backend\.env
+
+Push-Location backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Pop-Location
+
+Push-Location frontend
+npm install
+Pop-Location
+```
+
+En Linux / Ubuntu:
+
 ```bash
-# crear rama
-git checkout -b feat/nueva-funcionalidad
-# ejecutar entorno de desarrollo
+cp frontend/.env.example frontend/.env.local
+cp backend/.env.example backend/.env
+
+cd backend
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+deactivate
+cd ..
+
+cd frontend
+npm install
+cd ..
+```
+
+## Ejecución local
+
+Abre dos terminales desde la raíz del repositorio.
+
+Terminal 1 — backend, en PowerShell:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+En Linux / Ubuntu, activa `backend/.venv` y ejecuta:
+
+```bash
+cd backend
+uvicorn app.main:app --reload
+```
+
+Terminal 2 — frontend:
+
+```powershell
+cd frontend
 npm run dev
 ```
-Notas sobre formateo, linters y convenciones de commits.
 
-## Pruebas
-Ejecutar suite de pruebas:
-```bash
-npm test
+Abre la URL que muestra Vite, normalmente `http://localhost:5173`.
+
+## API disponible
+
+- `GET http://localhost:8000/health` — estado básico del backend.
+- `GET http://localhost:8000/api/catalog` — catálogo JSON de ejemplo.
+- `GET http://localhost:8000/docs` — documentación interactiva de FastAPI.
+
+Para comprobar la compilación del frontend:
+
+```powershell
+cd frontend
+npm run build
 ```
-Incluir instrucciones para pruebas unitarias, integración y cobertura.
 
-## Contribuir
-1. Abrir un issue describiendo la propuesta.
-2. Crear un fork y enviar un pull request con tests y descripción clara.
+## Ejecución futura en Ubuntu Server
 
-## Licencia
-Licencia del proyecto (ej.: MIT). Añadir archivo LICENSE en el repositorio.
+Cuando se autorice preparar el servidor, estos comandos instalan y ejecutan
+solo el backend en un entorno virtual:
+
+```bash
+cd /ruta/al/proyecto/backend
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+El binding a `127.0.0.1` no publica la API en Internet. Para conectarla con
+Vercel habrá que elegir y configurar más adelante una entrada HTTPS apropiada,
+además del servicio de ejecución y sus permisos. No usar `--reload` en
+producción ni exponer el puerto directamente sin revisar la protección del
+host.
+
+## Estructura inicial
+
+```text
+frontend/                 React + Vite
+backend/app/main.py       API FastAPI, CORS y endpoints
+backend/app/data/         Catálogo JSON de ejemplo
+backend/requirements.txt  Dependencias del backend
+```
 
 ## Autor
 

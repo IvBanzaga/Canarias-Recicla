@@ -1,21 +1,22 @@
 # Infraestructura y despliegue
 
-**Estado:** topología recomendada; no se accedió ni se modificó el servidor. | **Fecha de consulta de fuentes:** 2026-12-19.
+**Estado:** topología reflejada según aclaración del propietario; la entrada HTTPS sigue pendiente. No se accedió ni modificó el servidor. | **Fecha de consulta de fuentes:** 2026-12-19.
 
 ## 1. Topología propuesta
 
 ```mermaid
 flowchart LR
-    Browser[Usuario / navegador] -->|HTTPS| Vercel[Frontend React + Vite<br/>Vercel]
-    Vercel -->|HTTPS API| Edge[Cloudflare]
-    Edge --> Tunnel[cloudflared<br/>conexión saliente]
-    Tunnel -->|localhost| API[FastAPI + modelo<br/>Ubuntu Server]
-    API --> Files[Temporales acotados<br/>borrados al terminar]
-    API --> Catalogo[JSON de solo lectura]
-    API -->|texto acotado| Cohere[Cohere API<br/>asistente MVP]
+    Browser[Usuario / navegador] -->|descarga de SPA| Vercel[Frontend React + Vite<br/>Vercel]
+    Browser -->|VITE_API_URL| API_URL[API URL<br/>localhost en desarrollo / HTTPS en producción]
+    API_URL -->|entrada futura por decidir| API[FastAPI<br/>Ubuntu Server]
+    API --> Vision[YOLO + OpenCV<br/>foto/vídeo en backend]
+    API --> Catalogo[Catálogo JSON<br/>backend]
+    API -->|texto acotado| Cohere[Cohere API<br/>solicitud desde backend]
 ```
 
-Vercel aloja activos del frontend; no ejecutar YOLO en Vercel Functions. La API y pesos viven en Ubuntu. `cloudflared` conecta hacia fuera, y el hostname público se enruta al servicio local. Tunnel evita requerir IP pública enrutable/puertos entrantes para el origen, pero necesita conectividad saliente estable, DNS/hostname y cuentas/configuración.
+**Arquitectura confirmada:** Vercel publica solo los activos estáticos del frontend; el navegador llama a FastAPI en Ubuntu usando `VITE_API_URL`. El backend alojará el catálogo JSON, YOLO/OpenCV, el procesamiento futuro de foto/vídeo y las llamadas a Cohere. No se usarán funciones de Vercel para el backend.
+
+La entrada HTTPS pública al backend aún no está seleccionada. Un reverse proxy, túnel u otra solución son alternativas por evaluar; no se ha creado ni configurado ninguna.
 
 ## 2. Estado real del servidor
 
@@ -48,7 +49,7 @@ Anotar solo resumen de CPU/OS/RAM/espacio disponible; no publicar IP pública, c
 | JSON | Catálogo de tamaño pequeño, revisable por Git | No proporciona editor, concurrencia ni historial fuera de Git | Sin servicio; coste de mantenimiento editorial |
 | Cohere | Asistente del MVP: explica detecciones con contexto del catálogo | SaaS, dependencia externa, privacidad y disponibilidad | Trial gratis y limitado/no producción; clave de producción facturable por modelo/uso |
 | Ubuntu Server + systemd | Ejecutar API como servicio en el host existente | Disponibilidad doméstica, CPU y mantenimiento desconocidos | Ubuntu libre; coste de energía/Internet/administración no cuantificado |
-| Cloudflare Tunnel | Publicar API sin inbound port/IP pública enrutable | No elimina timeout, límites de upload, CGNAT de salida ni dependencia de proveedor | Docs indican disponibilidad en todos los planes; coste de dominio/servicios avanzados por verificar |
+| Entrada HTTPS a la API | Conectar el frontend publicado con FastAPI en Ubuntu | Requiere elegir proxy, túnel u otra ruta; disponibilidad, límites y red pendientes | No seleccionada ni configurada |
 
 Alternativas relevantes: cualquier hosting estático compatible con Vite; reverse proxy/VPS gestionado en vez de túnel doméstico; modelo open-weight con licencia permisiva tras evaluar calidad y soporte. No se recomienda cambiar la stack sin un requisito que lo justifique.
 
@@ -58,35 +59,36 @@ Alternativas relevantes: cualquier hosting estático compatible con Vite; revers
 - Para SPA con rutas profundas, comprobar rewrite a `index.html`; no configurar API rewrite si la API se sirve desde otro host salvo decisión explícita.
 - `VITE_API_URL` identifica el endpoint público de la API. Vite expone variables con prefijo `VITE_` dentro del bundle; no poner ahí la clave Cohere ni credenciales.
 - Mantener dominios separados si procede y añadir a CORS exactamente producción y localhost de desarrollo.
+- La URL pública de FastAPI debe ser una variable de entorno de Vercel, no una dependencia del backend ni una URL hardcodeada en el código.
 - La cuenta Hobby aparece como gratuita con cuotas mensuales documentadas; monitorizar cuotas y condiciones vigentes. No estimar consumo sin tráfico esperado.
 
 ## 5. Backend y servicio Linux
 
 - Crear entorno aislado para dependencias, con versiones fijadas tras validar el hardware; no instalar paquetes globales para la aplicación.
-- Ejecutar FastAPI/ASGI bajo `systemd`, usuario de sistema sin shell/privilegios administrativos cuando sea viable, `WorkingDirectory` explícito, reinicio controlado y logs con journal.
+- Para desarrollo local, ejecutar FastAPI desde el entorno virtual del backend. La futura operación persistente en Ubuntu puede usar `systemd` y un usuario sin privilegios, con `WorkingDirectory`, reinicio controlado y logs acotados; no se ha creado ni instalado este servicio.
 - Restringir permisos y directorios: código y catálogo de solo lectura para el usuario runtime cuando sea posible; ruta separada de temporales con cuota/limpieza; pesos solo lectura; logs rotados.
-- Escuchar en loopback si `cloudflared` es el único origen esperado. No abrir el puerto API al router/Internet. Mantener el firewall restrictivo; abrir solo lo que el flujo necesita, sin tocar SSH/configuración existente en este preanálisis.
-- `cloudflared` como servicio independiente con credenciales/tokens protegidos por el mecanismo seguro de operación, nunca en Git. No se solicitan ni se leen secretos.
-- Configuración por entorno: `COHERE_API_KEY`, `COHERE_MODEL` y límites del servicio como secretos/valores server-side; solo nombres, no valores, en documentación. No crear `.env`.
+- Mantener FastAPI en loopback si la entrada que se elija será un proxy/túnel local. No abrir el puerto API al router/Internet sin decisión y revisión de seguridad. Mantener el firewall restrictivo; no tocar SSH/configuración existente en este preanálisis.
+- Los secretos futuros, incluida la clave Cohere y cualquier credencial de ingress, deben provisionarse solo en el backend mediante el mecanismo operativo aprobado; nunca en Git ni en variables `VITE_*`.
+- Configuración por entorno: `COHERE_API_KEY`, `COHERE_MODEL` y límites del servicio como valores server-side; solo nombres, no valores, en documentación. No crear configuración productiva en esta fase; para desarrollo local, usar los ejemplos por componente y no incluir credenciales reales.
 
-## 6. Tunnel, CORS y red
+## 6. Entrada HTTPS, CORS y red
 
-La documentación de Cloudflare confirma conexiones `cloudflared` salientes y tránsito entre cliente, edge, túnel y origen. Para una API pública de vídeo, los timeouts de Cloudflare aplican: la documentación actual indica Proxy Read Timeout 125 s, Proxy Write Timeout 30 s y reglas separadas de Tunnel/origin; el menor límite aplicable puede cortar la solicitud. Estos valores y condiciones deben revisarse antes del despliegue y medirse, no tomarse como SLA de la aplicación.
+La entrada HTTPS de producción está pendiente de elegir. Hasta entonces, desarrollo usa `localhost`; no hay túnel, proxy, DNS ni firewall configurados. Cuando se elija la ruta, revisar sus límites de tamaño y timeout y medirlos de extremo a extremo; no asumir que las cuotas del proxy garantizan el comportamiento de la aplicación.
 
 Probar con archivos de tamaño/duración dentro del máximo, red local y acceso externo aprobado. Confirmar:
 
-- Dominio/hostname y control DNS.
-- `cloudflared` mantiene salida a Cloudflare y se inicia al reiniciar.
-- El origen no es accesible evitando el túnel.
+- Dominio/hostname, control DNS y solución de ingress aprobada.
+- La entrada HTTPS llega al servicio backend en Ubuntu y se inicia según el plan operativo aprobado.
+- El origen no es accesible por rutas que eviten los controles de entrada aprobados.
 - HTTPS en navegador y API, sin contenido mixto.
-- Preflight CORS funciona desde hostname Vercel productivo y localhost aprobado.
-- Upload, inferencia y respuesta completa de foto y vídeo concluyen bajo límite; si vídeo no cumple, ajustar límites/procesamiento y reestimar, sin eliminar la función confirmada.
+- Preflight CORS funciona desde el origen Vercel productivo y localhost aprobado.
+- Upload, inferencia y respuesta completa de foto y vídeo concluyen bajo los límites de la ruta elegida; si vídeo no cumple, ajustar límites/procesamiento y reestimar, sin eliminar la función confirmada.
 
-No afirmar compatibilidad con CGNAT sin revisar que existe salida permanente hacia Cloudflare. No hace falta abrir puertos entrantes para Tunnel, pero los firewalls deben permitir la salida requerida.
+No afirmar compatibilidad de una ruta de red antes de comprobarla en el host. No abrir puertos entrantes hasta que la solución de ingress y los controles estén aprobados.
 
 ## 7. Costes
 
-No se dispone de moneda/presupuesto aprobado, cuota de Cohere, tráfico esperado, dominio ni coste de energía. La integración Cohere está en el MVP, pero requiere elegir modelo, modalidad de clave y presupuesto. Costes a presupuestar: dominio/DNS si aplica, hosting/uso del proveedor, consumo API, electricidad, ancho de banda, almacenamiento de modelos y soporte humano. El trial gratuito de Cohere es solo evaluación; no fundamentar un servicio público en una clave trial. Vercel Hobby y Tunnel no equivalen a coste total cero ni eliminan cuotas/condiciones.
+No se dispone de moneda/presupuesto aprobado, cuota de Cohere, tráfico esperado, dominio ni coste de energía. La integración Cohere está en el MVP, pero requiere elegir modelo, modalidad de clave y presupuesto. Costes a presupuestar: dominio/DNS si aplica, hosting/uso del proveedor, consumo API, electricidad, ancho de banda, almacenamiento de modelos y soporte humano. El trial gratuito de Cohere es solo evaluación; no fundamentar un servicio público en una clave trial. Vercel Hobby y cualquier servicio de ingress pueden tener límites/cuotas y no equivalen a coste total cero.
 
 ## Fuentes consultadas
 

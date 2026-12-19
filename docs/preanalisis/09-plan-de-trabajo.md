@@ -12,7 +12,7 @@
 | Día 7 | UI de resultados, incertidumbre, errores y pruebas API/UX básicas | 4–5 h | H3 |
 | Día 8 | Vídeo acotado: lectura secuencial, muestreo, consolidación, límites y prueba de proxy | 5–6 h | G3; si falla, ajustar/reestimar |
 | Día 9 | Asistente Cohere, límites de coste, revisión de privacidad y modo degradado | 3–4 h | G4; modelo, clave y presupuesto aprobados |
-| Días 10–11 | Vercel, API Ubuntu/systemd, Tunnel/HTTPS/CORS, protección del host y prueba de extremo a extremo | 6–8 h | G1, DNS/host disponibles |
+| Días 10–11 | Vercel, API Ubuntu/systemd, selección de entrada HTTPS/CORS, protección del host y prueba de extremo a extremo | 6–8 h | G1; ingress, DNS y host aprobados |
 | Día 12 | Regresión, métricas finales, correcciones y guía de instalación/uso | 3–4 h | Hito H7: aceptación y traspaso |
 
 Suma estimada: **43–54 h** según dependencias y trabajo correctivo. El objetivo original de 40–50 h es **posible pero optimista**; si la estimación validada supera 50 h, ajustar el calendario o reducir complejidad/clases sin eliminar buscador, foto, vídeo, Cohere o catálogo. No incluir instalación de Security Center.
@@ -31,7 +31,7 @@ flowchart LR
     E --> F[Integración UI e incertidumbre]
     F --> G[Vídeo: prueba de límites]
     F --> K[Integración Cohere]
-    G --> H[Despliegue Tunnel/Vercel]
+    G --> H[Publicación futura: Vercel + API HTTPS]
     K --> H
     H --> I[Verificación final]
     C -. paralelo .-> J[Curar fuentes de catálogo]

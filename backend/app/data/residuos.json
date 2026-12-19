@@ -1,0 +1,27 @@
+{
+  "territory": {
+    "id": "tenerife",
+    "name": "Tenerife"
+  },
+  "status": "demo",
+  "items": [
+    {
+      "id": "envases",
+      "name": "Envases",
+      "category": "envase",
+      "description": "Ficha de ejemplo; pendiente de validar por municipio."
+    },
+    {
+      "id": "papel-carton",
+      "name": "Papel y cartón",
+      "category": "papel-carton",
+      "description": "Ficha de ejemplo; pendiente de validar por municipio."
+    },
+    {
+      "id": "vidrio",
+      "name": "Vidrio",
+      "category": "vidrio",
+      "description": "Ficha de ejemplo; pendiente de validar por municipio."
+    }
+  ]
+}

@@ -14,7 +14,7 @@ El propietario confirma para el MVP el buscador, reconocimiento por fotografía,
 
 El repositorio inspeccionado contiene materiales de RUEDA DE COLORES y el dossier del proyecto; no se encontraron manifiestos de una aplicación React/Vite o FastAPI. Por tanto, este preanálisis no acredita código existente, despliegue, características del servidor ni rendimiento.
 
-La arquitectura propuesta mantiene el alcance pequeño: React + Vite como frontend estático en Vercel; FastAPI, modelo y OpenCV en Ubuntu; catálogo JSON de solo lectura; asistente Cohere integrado desde el backend; y Cloudflare Tunnel como posible entrada HTTPS al servidor. No se recomienda añadir una base de datos, cola, Redis, autenticación de usuarios ni microservicios sin necesidad demostrada.
+La arquitectura confirmada mantiene el alcance pequeño: React + Vite como frontend estático en Vercel; FastAPI, modelo, OpenCV, catálogo JSON y futura integración Cohere en Ubuntu. El método para exponer la API por HTTPS sigue pendiente; no se ha seleccionado ni configurado proxy, túnel, dominio o servicio de producción. No se recomienda añadir una base de datos, cola, Redis, autenticación de usuarios ni microservicios sin necesidad demostrada.
 
 **Riesgo principal:** los pesos COCO preentrenados de YOLO reconocen objetos comunes (por ejemplo, `bottle`), pero no determinan por sí mismos si un envase es de plástico o vidrio, ni cubren todas las clases candidatas del dossier. La precisión local y la viabilidad de vídeo no están verificadas.
 
@@ -38,7 +38,7 @@ La arquitectura propuesta mantiene el alcance pequeño: React + Vite como fronte
 | Visión | OpenCV | Código OpenCV 4.x bajo Apache-2.0; verificar componentes y paquetes concretos | Mantener si la prueba lo justifica |
 | Catálogo | JSON | Sin coste de servicio; requiere revisión editorial y validación de esquema | Mantener para MVP |
 | Asistente | Cohere Chat API, incluido en MVP | SaaS con coste por uso para claves de producción; clave trial limitada y no apta para producción | Integrar desde backend; aprobar modelo, clave, privacidad y presupuesto |
-| Entrada al servidor | Cloudflare Tunnel | Documentación indica disponibilidad en todos los planes y conexión saliente; aplicar límites/condiciones vigentes | Preferida, pendiente de conectividad |
+| Entrada HTTPS a la API | Pendiente de decisión | Elegir ruta segura y medir conectividad, límites y disponibilidad cuando se autorice el despliegue | No seleccionada ni configurada |
 
 Las versiones, disponibilidad, precios, cuotas y compatibilidad se deben volver a verificar al iniciar la implementación. La licencia de una biblioteca no resuelve automáticamente las condiciones de sus pesos, datasets, imágenes ni dependencias transitivas.
 
@@ -60,7 +60,7 @@ El objetivo del dossier de **10–12 días laborables y 40–50 horas** es una e
 
 ## Estado de evidencia
 
-- **CONFIRMADO:** el propietario mantiene buscador, foto, vídeo, Cohere y catálogo JSON dentro del MVP; la aplicación debe ser sencilla. React/Vite, FastAPI, YOLO/OpenCV, Vercel y Ubuntu son el stack acordado; Cloudflare Tunnel es la opción de publicación propuesta.
+- **CONFIRMADO:** el propietario mantiene buscador, foto, vídeo, Cohere y catálogo JSON dentro del MVP; la aplicación debe ser sencilla. React/Vite se publicará en Vercel y FastAPI, YOLO/OpenCV, procesamiento de medios, catálogo y Cohere residirán en Ubuntu. El método de exposición HTTPS de la API queda pendiente; no se han configurado servicios de producción.
 - **HIPÓTESIS:** CPU suficiente para inferencia/vídeo, experiencia de subida aceptable y coste total bajo.
 - **RECOMENDACIÓN:** JSON de solo lectura, diseño degradable, límites estrictos y evaluación antes de asociación.
 - **PENDIENTE:** CPU/Ubuntu exactos, conectividad, licencias aprobadas, resultados de evaluación y datos municipales completos.

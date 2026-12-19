@@ -10,7 +10,7 @@
 | R-02 | Clases genéricas no permiten asociar material/destino correcto | Alta / Alto | Reducir clases; no inferir material; medir por clase; mantener sinónimos/manual fallback | Pendiente de evaluación |
 | R-03 | Dataset con licencia incompleta o clases insuficientes | Media / Alto | Revisar licencias por imagen, atribución, cajas y proporción; no redistribuir sin permiso | Pendiente |
 | R-04 | CPU/memoria del Ubuntu no soportan inferencia/vídeo aceptables | Desconocida / Alto | Recopilar especificaciones y medir p50/p95 y RAM antes de aceptar foto/vídeo | Pendiente |
-| R-05 | CGNAT, mala conectividad o cortes del servidor doméstico | Desconocida / Alto | Verificar salida Tunnel, ISP, DNS y uptime; tener aviso de indisponibilidad o mover API a hosting | Pendiente |
+| R-05 | CGNAT, mala conectividad o cortes del servidor doméstico | Desconocida / Alto | Elegir y validar una ruta HTTPS compatible con la red, ISP, DNS y uptime; definir aviso de indisponibilidad o alternativa de hosting | Pendiente |
 | R-06 | Upload/procesamiento de vídeo supera timeout o límites de proxy | Media / Alto | Probar end-to-end con límites bajos; ajustar duración, resolución y muestreo y reestimar sin retirar la función confirmada | Pendiente |
 | R-07 | Instrucción territorial incompleta, errónea o caducada | Media / Alto | Curador, fuente oficial por municipio, fecha y estado de verificación; no mostrar pendiente como hecho | Pendiente |
 | R-08 | Cohere trial/prod cuesta o maneja datos de forma no aprobada | Media / Medio-Alto | Cohere es requisito del MVP; no enviar imágenes/vídeos y aprobar precio, clave, privacidad y política antes de integrar/publicar | Pendiente |
@@ -41,7 +41,7 @@ Probabilidad/impacto son valoraciones de planificación, no mediciones cuantitat
 - **G0 — Licencia:** confirmar licencias del modelo/pesos y datasets.
 - **G1 — Host:** confirmar CPU/OS/recursos y conectividad sin acceder a secretos.
 - **G2 — Imagen:** baseline medido; aprobar clases y umbrales.
-- **G3 — Vídeo:** prueba de límites y timeout por el camino Vercel/Cloudflare/Ubuntu; si falla, ajustar límites/implementación y reestimar. Es una puerta de validación, no una decisión sobre si la función forma parte del MVP.
+- **G3 — Vídeo:** probar límites y timeout por el camino local y, cuando se elija, Vercel/entrada HTTPS/Ubuntu; si falla, ajustar límites/implementación y reestimar. Es una puerta de validación, no una decisión sobre si la función forma parte del MVP.
 - **G4 — Cohere:** aprobar modelo/clave/coste/privacidad e integrar el asistente; la clave debe aprovisionarse de forma segura. Es requisito confirmado del MVP.
 - **G5 — Publicación:** revisar avisos, fuentes territoriales, logging, minimización de datos y plan de recuperación.
 
@@ -54,7 +54,7 @@ No avanzar a una puerta dependiente hasta tener evidencia de la anterior. La pre
 3. ¿Qué 3–5 objetos tienen prioridad y cuál es el significado práctico de “correcto”?
 4. ¿Qué umbral por clase se considera suficiente para orientación académica?
 5. ¿Quién mantiene las fuentes municipales y cada cuánto se revisan?
-6. ¿Se dispone de dominio/Cloudflare y permiso para publicar la API del servidor doméstico?
+6. ¿Qué entrada HTTPS se elegirá para conectar Vercel con Ubuntu, y qué disponibilidad/red del host se aprueba? No compartir secretos ni IP públicas en el chat.
 7. ¿Qué modelo, modalidad de clave y presupuesto de Cohere se autorizan, y debe la explicación generarse bajo demanda del usuario?
 8. ¿Se usarán fotos propias autorizadas, imágenes públicas con licencia verificada o solo sets existentes?
 

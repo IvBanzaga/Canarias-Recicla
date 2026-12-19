@@ -8,10 +8,9 @@ Separar frontend estático, API y lógica de reconocimiento. El navegador no con
 
 ```mermaid
 flowchart LR
-    U[Usuario] --> FE[React + Vite<br/>estático en Vercel]
-    FE -->|HTTPS REST| CF[Cloudflare]
-    CF -->|Tunnel saliente| CD[cloudflared<br/>Ubuntu]
-    CD --> API[FastAPI<br/>127.0.0.1]
+    U[Usuario / navegador] --> FE[React + Vite<br/>estático en Vercel]
+    U -->|VITE_API_URL<br/>localhost en desarrollo / HTTPS futuro| ENTRY[URL de la API<br/>entrada por decidir]
+    ENTRY --> API[FastAPI<br/>Ubuntu Server]
     API --> VAL[Validación de entrada]
     VAL --> IMG[OpenCV<br/>decode / muestreo]
     VAL --> YOLO[YOLO<br/>inferencia]
@@ -23,7 +22,7 @@ flowchart LR
     CO -->|explicación + estado| POST
 ```
 
-Cloudflare Tunnel mantiene una conexión saliente desde el servidor y puede publicar el servicio sin IP pública enrutable; no elimina dependencia de conectividad, límites de proxy o disponibilidad del host.
+Vercel sirve únicamente los activos del frontend; las llamadas API las realiza el navegador a la URL configurada en `VITE_API_URL`. En desarrollo esa URL apunta a localhost. Para producción falta seleccionar y configurar una entrada HTTPS al backend Ubuntu; no se presupone Tunnel, proxy ni dominio.
 
 ## 2. Responsabilidades y límites
 
@@ -36,7 +35,7 @@ Cloudflare Tunnel mantiene una conexión saliente desde el servidor y puede publ
 | Asociación | Resolver clases a uno, cero o varios items del catálogo | Forzar una asociación ambigua |
 | Catálogo | Fichas y orientaciones con fuente, territorio y vigencia | Contener instrucciones sin procedencia |
 | Adaptador Cohere | Enviar solo texto/datos permitidos y recuperar explicación | Recibir foto/vídeo o sustituir resultados estructurados |
-| `cloudflared`/systemd | Publicación y ejecución del backend con privilegios reducidos | Ejecutar API como root |
+| Runtime Linux | Futuro servicio del backend con privilegios reducidos | Ejecutar API como root o configurar servicios antes de su aprobación |
 
 ## 3. Secuencia de imagen
 
@@ -44,7 +43,7 @@ Cloudflare Tunnel mantiene una conexión saliente desde el servidor y puede publ
 sequenceDiagram
     actor Usuario
     participant UI as React/Vite
-    participant CF as Cloudflare Tunnel
+    participant ENTRY as URL configurada de API
     participant API as FastAPI
     participant V as Validador
     participant D as Detector YOLO
@@ -52,8 +51,8 @@ sequenceDiagram
     participant L as Cohere Chat API
 
     Usuario->>UI: Elige foto y territorio
-    UI->>CF: POST multipart /detect/image
-    CF->>API: Reenvía por túnel
+    UI->>ENTRY: POST multipart /detect/image
+    ENTRY->>API: localhost en desarrollo o entrada HTTPS futura
     API->>V: Valida bytes, firma, decode y límites
     alt entrada inválida
         V-->>API: Error de validación
@@ -78,7 +77,7 @@ sequenceDiagram
 sequenceDiagram
     actor Usuario
     participant UI as React/Vite
-    participant CF as Cloudflare Tunnel
+    participant ENTRY as URL configurada de API
     participant API as FastAPI
     participant V as Validador
     participant CV as OpenCV
@@ -87,8 +86,8 @@ sequenceDiagram
     participant L as Cohere Chat API
 
     Usuario->>UI: Selecciona vídeo corto
-    UI->>CF: POST multipart /detect/video
-    CF->>API: Reenvía por túnel
+    UI->>ENTRY: POST multipart /detect/video
+    ENTRY->>API: localhost en desarrollo o entrada HTTPS futura
     API->>V: Valida contenedor, decode, duración y bytes
     alt exceso o medio ilegible
         V-->>API: Rechazo explícito
