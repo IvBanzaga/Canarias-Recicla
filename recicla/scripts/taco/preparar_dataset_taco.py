@@ -1,8 +1,8 @@
-
 import json
 import random
 import shutil
-from collections import Counter
+import tempfile
+from collections import Counter, defaultdict
 from pathlib import Path
 
 # ============================================================
@@ -80,7 +80,10 @@ CLASES = {
     ],
 }
 
-random.seed(SEED)
+CLASE_A_ID = {
+    nombre: class_id
+    for class_id, nombre in enumerate(CLASES)
+}
 
 
 # ============================================================
@@ -106,9 +109,19 @@ def cargar_datos():
 def convertir_caja(bbox, image_width, image_height):
     """Convierte una caja COCO a coordenadas normalizadas YOLO."""
 
-    x, y, width, height = bbox
-
     if image_width <= 0 or image_height <= 0:
+        return None
+
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return None
+
+    try:
+        x, y, width, height = map(float, bbox)
+    except (TypeError, ValueError):
+        return None
+
+    if not all(map(lambda value: value == value and abs(value) != float("inf"),
+                   (x, y, width, height))):
         return None
 
     if width <= 0 or height <= 0:
@@ -135,16 +148,11 @@ def convertir_caja(bbox, image_width, image_height):
 
 
 # ============================================================
-# PREPARACIÓN DEL DATASET
+# PREPARACIÓN DE ANOTACIONES
 # ============================================================
 
-def preparar():
-
-    datos = cargar_datos()
-
-    # --------------------------------------------------------
-    # Categorías y clases
-    # --------------------------------------------------------
+def preparar_anotaciones(datos):
+    """Construye los mapas de categorías, imágenes y anotaciones."""
 
     categorias = {
         category["id"]: category["name"]
@@ -162,187 +170,235 @@ def preparar():
         for image in datos["images"]
     }
 
-    # --------------------------------------------------------
-    # Agrupar anotaciones por imagen
-    # --------------------------------------------------------
-
-    anotaciones_por_imagen = {}
+    anotaciones_por_imagen = defaultdict(list)
 
     for annotation in datos["annotations"]:
-
-        image_id = annotation["image_id"]
-
-        category_name = categorias.get(
-            annotation["category_id"]
-        )
+        image_id = annotation.get("image_id")
+        category_name = categorias.get(annotation.get("category_id"))
 
         if category_name not in nombre_a_id:
             continue
 
-        anotaciones_por_imagen.setdefault(
-            image_id, []
-        ).append(annotation)
+        anotaciones_por_imagen[image_id].append(annotation)
 
-    # --------------------------------------------------------
-    # Seleccionar imágenes con clases reconocidas
-    # --------------------------------------------------------
+    return imagenes, anotaciones_por_imagen, categorias, nombre_a_id
 
-    imagenes_validas = [
-        image_id
-        for image_id, annotations in anotaciones_por_imagen.items()
-        if annotations
-    ]
 
-    random.shuffle(imagenes_validas)
+# ============================================================
+# PREPARACIÓN DEL DATASET
+# ============================================================
 
-    split_index = int(
-        len(imagenes_validas) * TRAIN_RATIO
-    )
+def preparar_registros(imagenes, anotaciones_por_imagen, categorias,
+                       nombre_a_id, directorio_temporal):
+    """
+    Comprueba imágenes y anotaciones antes de dividir el dataset.
+    Copia primero las imágenes válidas a una carpeta temporal.
+    """
 
-    conjuntos = {
-        "train": imagenes_validas[:split_index],
-        "val": imagenes_validas[split_index:],
-    }
-
-    # --------------------------------------------------------
-    # Preparar carpetas de salida
-    # --------------------------------------------------------
-
-    if OUTPUT_DIR.exists():
-        shutil.rmtree(OUTPUT_DIR)
-
-    for split in conjuntos:
-
-        (OUTPUT_DIR / "images" / split).mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
-        (OUTPUT_DIR / "labels" / split).mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
-    # --------------------------------------------------------
-    # Contadores
-    # --------------------------------------------------------
-
-    conteo_clases = Counter()
-    imagenes_copiadas_por_split = Counter()
-
-    cajas_descartadas = 0
-    imagenes_no_encontradas = 0
-    imagenes_sin_etiquetas = 0
+    registros = []
     nombres_generados = set()
 
-    # --------------------------------------------------------
-    # Conversión y copia de imágenes
-    # --------------------------------------------------------
+    estadisticas = {
+        "imagenes_originales": len(imagenes),
+        "imagenes_seleccionadas": 0,
+        "imagenes_copiadas": 0,
+        "imagenes_no_encontradas": 0,
+        "imagenes_invalidas": 0,
+        "imagenes_sin_etiquetas": 0,
+        "cajas_descartadas": 0,
+        "anotaciones_por_clase": Counter(),
+    }
 
-    for split, image_ids in conjuntos.items():
+    directorio_preparacion = directorio_temporal / "preparacion"
+    directorio_preparacion.mkdir(parents=True, exist_ok=True)
 
-        for image_id in image_ids:
+    for image_id, anotaciones in anotaciones_por_imagen.items():
+        image = imagenes.get(image_id)
 
-            image = imagenes[image_id]
+        if image is None:
+            continue
 
-            image_path = DATA_DIR / image["file_name"]
+        estadisticas["imagenes_seleccionadas"] += 1
 
-            if not image_path.is_file():
+        image_path = DATA_DIR / image["file_name"]
 
-                print(
-                    f"Imagen no encontrada: {image_path}"
-                )
+        if not image_path.is_file():
+            print(f"Imagen no encontrada: {image_path}")
+            estadisticas["imagenes_no_encontradas"] += 1
+            continue
 
-                imagenes_no_encontradas += 1
+        width = image.get("width")
+        height = image.get("height")
+
+        if (
+            not isinstance(width, (int, float))
+            or not isinstance(height, (int, float))
+            or width <= 0
+            or height <= 0
+        ):
+            estadisticas["imagenes_invalidas"] += 1
+            continue
+
+        etiquetas = []
+        conteo_registro = Counter()
+        cajas_descartadas_registro = 0
+
+        for annotation in anotaciones:
+            category_name = categorias.get(annotation.get("category_id"))
+
+            if category_name not in nombre_a_id:
                 continue
 
-            width = image["width"]
-            height = image["height"]
+            class_id = nombre_a_id[category_name]
 
-            etiquetas = []
+            caja = convertir_caja(
+                annotation.get("bbox"),
+                width,
+                height,
+            )
 
-            for annotation in anotaciones_por_imagen[image_id]:
-
-                category_name = categorias[
-                    annotation["category_id"]
-                ]
-
-                class_id = nombre_a_id[category_name]
-
-                caja = convertir_caja(
-                    annotation["bbox"],
-                    width,
-                    height,
-                )
-
-                if caja is None:
-
-                    cajas_descartadas += 1
-                    continue
-
-                etiqueta = (
-                    f"{class_id} "
-                    + " ".join(
-                        f"{value:.6f}" for value in caja
-                    )
-                )
-
-                etiquetas.append(etiqueta)
-                conteo_clases[class_id] += 1
-
-            if not etiquetas:
-
-                imagenes_sin_etiquetas += 1
+            if caja is None:
+                cajas_descartadas_registro += 1
                 continue
 
-            # ------------------------------------------------
-            # Nombre único: lote + nombre original
-            # ------------------------------------------------
-
-            relative_path = Path(image["file_name"])
-
-            filename = (
-                f"{relative_path.parent.name}_"
-                f"{relative_path.stem}"
+            etiqueta = (
+                f"{class_id} "
+                + " ".join(f"{value:.8f}" for value in caja)
             )
 
-            if filename in nombres_generados:
-                raise ValueError(
-                    f"Nombre de archivo duplicado: {filename}"
-                )
+            etiquetas.append(etiqueta)
+            conteo_registro[class_id] += 1
 
-            nombres_generados.add(filename)
+        if not etiquetas:
+            estadisticas["imagenes_sin_etiquetas"] += 1
+            estadisticas["cajas_descartadas"] += cajas_descartadas_registro
+            continue
 
-            destination_image = (
-                OUTPUT_DIR / "images" / split
-                / f"{filename}{relative_path.suffix.lower()}"
+        relative_path = Path(image["file_name"])
+        filename = (
+            f"{relative_path.parent.name}_{relative_path.stem}"
+        )
+
+        if filename in nombres_generados:
+            raise ValueError(
+                f"Nombre de archivo duplicado: {filename}"
             )
 
-            destination_label = (
-                OUTPUT_DIR / "labels" / split
-                / f"{filename}.txt"
+        nombres_generados.add(filename)
+
+        extension = relative_path.suffix.lower()
+        if not extension:
+            estadisticas["imagenes_invalidas"] += 1
+            continue
+
+        nombre_imagen = f"{filename}{extension}"
+        ruta_temporal = directorio_preparacion / nombre_imagen
+
+        try:
+            shutil.copy2(image_path, ruta_temporal)
+
+            if not ruta_temporal.is_file() or ruta_temporal.stat().st_size == 0:
+                raise OSError("La copia no existe o está vacía.")
+
+        except OSError as error:
+            ruta_temporal.unlink(missing_ok=True)
+            estadisticas["imagenes_invalidas"] += 1
+            print(f"No se pudo copiar {image_path}: {error}")
+            continue
+
+        registros.append({
+            "image_id": image_id,
+            "filename": filename,
+            "image_name": nombre_imagen,
+            "image_path": ruta_temporal,
+            "labels": etiquetas,
+            "class_counts": conteo_registro,
+            "invalid_boxes": cajas_descartadas_registro,
+        })
+
+        estadisticas["imagenes_copiadas"] += 1
+        estadisticas["cajas_descartadas"] += cajas_descartadas_registro
+        estadisticas["anotaciones_por_clase"].update(conteo_registro)
+
+    return registros, estadisticas
+
+
+# ============================================================
+# DIVISIÓN TRAIN / VALIDACIÓN
+# ============================================================
+
+def dividir_dataset(registros):
+    """Divide únicamente los registros que ya han sido validados."""
+
+    if len(registros) < 2:
+        raise ValueError(
+            "No hay suficientes imágenes válidas para crear "
+            "los conjuntos train y val."
+        )
+
+    registros_mezclados = list(registros)
+    generador = random.Random(SEED)
+    generador.shuffle(registros_mezclados)
+
+    split_index = int(len(registros_mezclados) * TRAIN_RATIO)
+    split_index = max(1, min(split_index, len(registros_mezclados) - 1))
+
+    return {
+        "train": registros_mezclados[:split_index],
+        "val": registros_mezclados[split_index:],
+    }
+
+
+# ============================================================
+# ESCRITURA DE IMÁGENES Y ETIQUETAS
+# ============================================================
+
+def escribir_conjuntos(conjuntos, directorio_temporal):
+    """Crea las carpetas YOLO y escribe imágenes y etiquetas."""
+
+    conteo_clases = Counter()
+    imagenes_por_split = Counter()
+
+    directorio_preparacion = directorio_temporal / "preparacion"
+
+    for split, registros in conjuntos.items():
+        images_dir = directorio_temporal / "images" / split
+        labels_dir = directorio_temporal / "labels" / split
+
+        images_dir.mkdir(parents=True, exist_ok=True)
+        labels_dir.mkdir(parents=True, exist_ok=True)
+
+        for registro in registros:
+            image_destination = images_dir / registro["image_name"]
+            label_destination = labels_dir / f"{registro['filename']}.txt"
+
+            shutil.move(
+                str(registro["image_path"]),
+                image_destination,
             )
 
-            # Copiar imagen
-            shutil.copy2(
-                image_path,
-                destination_image,
-            )
-
-            # Crear etiqueta YOLO
-            destination_label.write_text(
-                "\n".join(etiquetas),
+            label_destination.write_text(
+                "\n".join(registro["labels"]) + "\n",
                 encoding="utf-8",
             )
 
-            imagenes_copiadas_por_split[split] += 1
+            imagenes_por_split[split] += 1
+            conteo_clases.update(registro["class_counts"])
 
-    # ========================================================
-    # GENERAR CONFIGURACIÓN YOLO
-    # ========================================================
+    shutil.rmtree(directorio_preparacion, ignore_errors=True)
+
+    return imagenes_por_split, conteo_clases
+
+
+# ============================================================
+# GENERAR CONFIGURACIÓN YOLO
+# ============================================================
+
+def generar_data_yaml(directorio_temporal):
+    """Genera la configuración de clases y rutas para YOLO."""
 
     yaml_content = [
-        f"path: {OUTPUT_DIR.as_posix()}",
+        "path: .",
         "train: images/train",
         "val: images/val",
         "names:",
@@ -350,101 +406,164 @@ def preparar():
 
     for class_id, name in enumerate(CLASES):
         yaml_content.append(
-            f"  {class_id}: {name}"
+            f'  {class_id}: "{name}"'
         )
 
-    (OUTPUT_DIR / "data.yaml").write_text(
+    (directorio_temporal / "data.yaml").write_text(
         "\n".join(yaml_content) + "\n",
         encoding="utf-8",
     )
 
-    # ========================================================
-    # RESUMEN Y VALIDACIÓN
-    # ========================================================
 
-    total_copiadas = sum(
-        imagenes_copiadas_por_split.values()
-    )
+# ============================================================
+# VALIDACIÓN FINAL
+# ============================================================
 
-    total_seleccionadas = len(imagenes_validas)
+def validar_dataset(directorio_temporal):
+    """Comprueba correspondencia y contenido de imágenes y etiquetas."""
+
+    errores = []
+    resumen = {
+        "train": 0,
+        "val": 0,
+        "etiquetas": 0,
+        "clases": Counter(),
+    }
+
+    for split in ("train", "val"):
+        images_dir = directorio_temporal / "images" / split
+        labels_dir = directorio_temporal / "labels" / split
+
+        imagenes = {
+            image.stem: image
+            for image in images_dir.iterdir()
+            if image.is_file()
+        }
+
+        etiquetas = {
+            label.stem: label
+            for label in labels_dir.glob("*.txt")
+        }
+
+        if set(imagenes) != set(etiquetas):
+            errores.append(
+                f"Desajuste entre imágenes y etiquetas en {split}"
+            )
+
+        resumen[split] = len(imagenes)
+
+        for label_path in etiquetas.values():
+            lineas = label_path.read_text(encoding="utf-8").splitlines()
+
+            if not lineas:
+                errores.append(f"Etiqueta vacía: {label_path}")
+                continue
+
+            for numero_linea, linea in enumerate(lineas, start=1):
+                partes = linea.split()
+
+                if len(partes) != 5:
+                    errores.append(
+                        f"Formato incorrecto: {label_path}, "
+                        f"línea {numero_linea}"
+                    )
+                    continue
+
+                try:
+                    class_id = int(partes[0])
+                    valores = [float(value) for value in partes[1:]]
+                except ValueError:
+                    errores.append(
+                        f"Valor no numérico: {label_path}, "
+                        f"línea {numero_linea}"
+                    )
+                    continue
+
+                if not 0 <= class_id < len(CLASES):
+                    errores.append(f"Clase fuera de rango: {label_path}")
+                    continue
+
+                if not all(0.0 <= value <= 1.0 for value in valores):
+                    errores.append(
+                        f"Coordenadas fuera de rango: {label_path}"
+                    )
+                    continue
+
+                center_x, center_y, box_width, box_height = valores
+
+                if box_width <= 0 or box_height <= 0:
+                    errores.append(
+                        f"Dimensiones de caja no válidas: {label_path}"
+                    )
+                    continue
+
+                resumen["etiquetas"] += 1
+                resumen["clases"][class_id] += 1
+
+    yaml_path = directorio_temporal / "data.yaml"
+
+    if not yaml_path.is_file():
+        errores.append("No se ha generado data.yaml.")
+
+    if resumen["train"] == 0 or resumen["val"] == 0:
+        errores.append("Train y val deben contener imágenes.")
+
+    if errores:
+        raise RuntimeError(
+            "El dataset generado presenta inconsistencias:\n- "
+            + "\n- ".join(errores[:30])
+        )
+
+    return resumen
+
+
+# ============================================================
+# RESUMEN
+# ============================================================
+
+def mostrar_resumen(datos, estadisticas, conjuntos,
+                    imagenes_por_split, validacion):
+    """Muestra los resultados de la conversión."""
+
+    total_seleccionadas = estadisticas["imagenes_seleccionadas"]
+    total_copiadas = estadisticas["imagenes_copiadas"]
 
     print("\n" + "=" * 50)
     print("       DATASET TACO - CONVERSIÓN YOLO")
     print("=" * 50)
 
     print("\nIMÁGENES")
-
-    print(f"Imágenes originales:       {len(datos['images'])}")
+    print(f"Imágenes originales:       {estadisticas['imagenes_originales']}")
     print(f"Imágenes seleccionadas:     {total_seleccionadas}")
-    print(f"Imágenes copiadas:          {total_copiadas}")
-
-    print(
-        f"Entrenamiento:              "
-        f"{imagenes_copiadas_por_split['train']}"
-    )
-
-    print(
-        f"Validación:                 "
-        f"{imagenes_copiadas_por_split['val']}"
-    )
-
-    print(f"Imágenes no encontradas:    {imagenes_no_encontradas}")
-    print(f"Imágenes sin etiquetas:     {imagenes_sin_etiquetas}")
-    print(f"Cajas descartadas:          {cajas_descartadas}")
+    print(f"Imágenes válidas copiadas:  {total_copiadas}")
+    print(f"Entrenamiento:              {imagenes_por_split['train']}")
+    print(f"Validación:                 {imagenes_por_split['val']}")
+    print(f"Imágenes no encontradas:    {estadisticas['imagenes_no_encontradas']}")
+    print(f"Imágenes inválidas:         {estadisticas['imagenes_invalidas']}")
+    print(f"Imágenes sin etiquetas:     {estadisticas['imagenes_sin_etiquetas']}")
+    print(f"Cajas descartadas:          {estadisticas['cajas_descartadas']}")
 
     print("\nANOTACIONES POR CLASE")
 
     for class_id, name in enumerate(CLASES):
-
         print(
             f"{class_id} - {name}: "
-            f"{conteo_clases[class_id]}"
+            f"{validacion['clases'][class_id]}"
         )
 
     print("\nVALIDACIÓN DE ARCHIVOS")
 
-    errores = []
-
-    for split in conjuntos:
-
-        images_dir = OUTPUT_DIR / "images" / split
-        labels_dir = OUTPUT_DIR / "labels" / split
-
-        imagenes_split = {
-            image.stem
-            for image in images_dir.iterdir()
-            if image.is_file()
-        }
-
-        etiquetas_split = {
-            label.stem
-            for label in labels_dir.glob("*.txt")
-        }
-
-        if imagenes_split != etiquetas_split:
-
-            errores.append(
-                f"Desajuste entre imágenes y etiquetas en {split}"
-            )
-
+    for split in ("train", "val"):
         print(f"{split}:")
-        print(f"  Imágenes: {len(imagenes_split)}")
-        print(f"  Etiquetas: {len(etiquetas_split)}")
+        print(f"  Imágenes: {validacion[split]}")
+        print(f"  Etiquetas: {validacion[split]}")
 
-    if errores:
-
-        print("\nERRORES DETECTADOS")
-
-        for error in errores:
-            print(f"- {error}")
-
-        raise RuntimeError(
-            "El dataset generado presenta inconsistencias."
-        )
+    print(f"Total de etiquetas: {validacion['etiquetas']}")
 
     print("\n" + "=" * 50)
     print(f"Dataset generado en: {OUTPUT_DIR}")
     print("Comprobación de imágenes y etiquetas: CORRECTA")
+    print("Validación del contenido YOLO: CORRECTA")
     print("=" * 50)
 
 
@@ -452,5 +571,108 @@ def preparar():
 # EJECUCIÓN
 # ============================================================
 
+def preparar():
+    """
+    Prepara el dataset sin modificar el original ni sobrescribir
+    una carpeta de salida existente.
+    """
+
+    if OUTPUT_DIR.exists():
+        raise FileExistsError(
+            f"La carpeta de salida ya existe:\n{OUTPUT_DIR}\n\n"
+            "No se eliminará ni sobrescribirá. "
+            "Renómbrala o retírala manualmente si deseas regenerarla."
+        )
+
+    if not DATA_DIR.is_dir():
+        raise FileNotFoundError(
+            f"No se encuentra el directorio de datos: {DATA_DIR}"
+        )
+
+    datos = cargar_datos()
+
+    imagenes, anotaciones_por_imagen, categorias, nombre_a_id = (
+        preparar_anotaciones(datos)
+    )
+
+    directorio_temporal = Path(
+        tempfile.mkdtemp(
+            prefix=".taco_yolo_tmp_",
+            dir=OUTPUT_DIR.parent,
+        )
+    )
+
+    try:
+        registros, estadisticas = preparar_registros(
+            imagenes,
+            anotaciones_por_imagen,
+            categorias,
+            nombre_a_id,
+            directorio_temporal,
+        )
+
+        if not registros:
+            raise RuntimeError(
+                "No se han encontrado imágenes válidas para generar "
+                "el dataset."
+            )
+
+        conjuntos = dividir_dataset(registros)
+
+        imagenes_por_split, _ = escribir_conjuntos(
+            conjuntos,
+            directorio_temporal,
+        )
+
+        generar_data_yaml(directorio_temporal)
+
+        validacion = validar_dataset(directorio_temporal)
+
+        if (
+            validacion["train"] != len(conjuntos["train"])
+            or validacion["val"] != len(conjuntos["val"])
+        ):
+            raise RuntimeError(
+                "El número de imágenes validado no coincide "
+                "con la división calculada."
+            )
+
+        total_anotaciones = sum(
+            estadisticas["anotaciones_por_clase"].values()
+        )
+
+        if validacion["etiquetas"] != total_anotaciones:
+            raise RuntimeError(
+                "El número de etiquetas escritas no coincide "
+                "con las anotaciones procesadas."
+            )
+
+        # Publicar el dataset únicamente después de validar todo.
+        if OUTPUT_DIR.exists():
+            raise FileExistsError(
+                f"La carpeta de salida apareció durante el proceso: "
+                f"{OUTPUT_DIR}"
+            )
+
+        directorio_temporal.rename(OUTPUT_DIR)
+
+        mostrar_resumen(
+            datos,
+            estadisticas,
+            conjuntos,
+            imagenes_por_split,
+            validacion,
+        )
+
+    except Exception:
+        if directorio_temporal.exists():
+            shutil.rmtree(directorio_temporal, ignore_errors=True)
+        raise
+
+
 if __name__ == "__main__":
-    preparar()
+    try:
+        preparar()
+    except Exception as error:
+        print(f"\nERROR: {error}")
+        raise
