@@ -60,6 +60,41 @@ def draw_text(image, text, position, scale=0.55,
     )
 
 
+def open_camera():
+    black_frame_received = False
+
+    for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY):
+        camera = cv2.VideoCapture(CAMERA_INDEX, backend)
+        if not camera.isOpened():
+            camera.release()
+            continue
+
+        camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+
+        for _ in range(10):
+            ok, frame = camera.read()
+            if ok and frame is not None and frame.size:
+                if np.any(frame):
+                    return camera, frame
+                black_frame_received = True
+            time.sleep(0.1)
+
+        camera.release()
+
+    if black_frame_received:
+        raise RuntimeError(
+            f"La webcam {CAMERA_INDEX} entrega fotogramas completamente "
+            "negros. Comprueba los permisos, la tapa física y que otra "
+            "aplicación no esté bloqueando la cámara."
+        )
+
+    raise RuntimeError(
+        f"No se pudo abrir la webcam {CAMERA_INDEX} ni recibir fotogramas. "
+        "Cierra otras aplicaciones que usen la cámara o prueba otro índice."
+    )
+
+
 def main():
     global CONFIDENCE
 
@@ -72,20 +107,7 @@ def main():
     print(f"Cargando modelo: {MODEL_PATH}")
     model = YOLO(str(MODEL_PATH))
 
-    camera = cv2.VideoCapture(CAMERA_INDEX, cv2.CAP_DSHOW)
-    if not camera.isOpened():
-        camera.release()
-        camera = cv2.VideoCapture(CAMERA_INDEX)
-
-    if not camera.isOpened():
-        raise RuntimeError(
-            f"No se pudo abrir la webcam {CAMERA_INDEX}. "
-            "Cierra otras aplicaciones que estén usando la cámara "
-            "o prueba otro índice."
-        )
-
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 960)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 540)
+    camera, first_frame = open_camera()
 
     cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(WINDOW_NAME, 1010, 480)
@@ -105,10 +127,14 @@ def main():
     try:
         while True:
             if not paused or last_frame is None:
-                ok, frame = camera.read()
-                if not ok:
-                    print("No se pudo leer un fotograma de la webcam.")
-                    break
+                if first_frame is not None:
+                    frame = first_frame
+                    first_frame = None
+                else:
+                    ok, frame = camera.read()
+                    if not ok:
+                        print("No se pudo leer un fotograma de la webcam.")
+                        break
 
                 result = model.predict(
                     source=frame,
