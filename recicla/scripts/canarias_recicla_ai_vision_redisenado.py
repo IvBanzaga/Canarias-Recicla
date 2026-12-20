@@ -30,7 +30,7 @@ MODELS = {
         },
     },
     "GARBAGE": {
-        "path": BASE_DIR / "runs" / "recicla" / "garbage_detection_6" / "weights" / "best.pt",
+        "path": BASE_DIR / "runs" / "recicla" / "garbage_detection_prueba" / "weights" / "best.pt",
         "labels": {
             "BIODEGRADABLE": "Biodegradable",
             "CARDBOARD": "Carton",
