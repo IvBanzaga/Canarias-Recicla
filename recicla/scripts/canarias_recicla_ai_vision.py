@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 
 MODELS = {
     "TACO": {
-        "path": BASE_DIR / "runs" / "recicla" / "taco_5_clases-4" / "weights" / "best.pt",
+        "path": BASE_DIR / "runs" / "recicla" / "taco_5_clases_finetuning" / "weights" / "best.pt",
         "labels": {
             "plastic": "Plastico",
             "glass": "Vidrio",
