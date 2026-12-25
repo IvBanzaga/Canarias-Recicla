@@ -1,0 +1,6 @@
+{
+  "name": "Documentación README",
+  "description": "Documentación técnica del proyecto y visor interactivo de README.md con imágenes, índice y exportación directa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
