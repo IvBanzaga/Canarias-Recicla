@@ -1,177 +1,209 @@
-# Recicla Canarias
+# Aplicación Web Moderna — React, TypeScript & Vite
 
-Aplicación web inicial para consultar información sobre residuos en Tenerife.
-El frontend React + Vite se comunica con una API FastAPI que sirve un catálogo
-JSON demostrativo.
+![Banner principal del proyecto](./src/assets/images/readme_project_banner_1798194848705.jpg)
 
-> Las fichas son ejemplos pendientes de validación municipal. Este scaffold no
-> implementa buscador, reconocimiento por fotografía o vídeo, YOLO, OpenCV ni
-> integración con Cohere.
+Documentación técnica oficial del proyecto. Esta aplicación web moderna está construida sobre **React 19**, **TypeScript**, **Vite 8** y **Tailwind CSS v4**, con soporte preparado para integración con **Express** y utilidades de desarrollo actuales.
 
-## Requisitos
+---
 
-- Node.js 22.12 o posterior y npm.
-- Python 3.10 o posterior.
+## 📑 Índice
 
-## Configuración
+1. [Descripción del Proyecto](#-descripción-del-proyecto)
+2. [Vista Visual y Arquitectura](#-vista-visual-y-arquitectura)
+3. [Tecnologías del Proyecto](#-tecnologías-del-proyecto)
+4. [Estructura de Directorios](#-estructura-de-directorios)
+5. [Requisitos Previos](#-requisitos-previos)
+6. [Instalación y Ejecución](#-instalación-y-ejecución)
+7. [Variables de Entorno](#-variables-de-entorno)
+8. [Scripts Disponibles](#-scripts-disponibles)
+9. [Buenas Prácticas de Seguridad](#-buenas-prácticas-de-seguridad)
+10. [Contribuir](#contribuir)
+11. [Licencia](#licencia)
+12. [Autor](#autor)
 
-Los ejemplos de entorno están separados por componente:
+---
 
-- Copiar `frontend/.env.example` como `frontend/.env.local`.
-- Copiar `backend/.env.example` como `backend/.env`.
+## 📌 Descripción del Proyecto
 
-`COHERE_API_KEY` es solo un placeholder reservado para una integración futura;
-el scaffold no lo utiliza. No guardes claves reales en Git.
+Este repositorio proporciona una base sólida, modular y escalable para el desarrollo de aplicaciones web SPA (Single Page Application) y arquitecturas híbridas con servidor Node.js/Express.
 
-## Arquitectura objetivo
+### Características principales
 
-- **Vercel:** publicar únicamente el frontend estático de `frontend/` (`npm run
-  build`, salida `dist`). No alojar FastAPI, YOLO, OpenCV ni el catálogo como
-  funciones de Vercel.
-- **Ubuntu Server:** alojar FastAPI, el catálogo JSON y, más adelante, el
-  procesamiento de medios y la integración Cohere.
-- **Configuración separada:** en desarrollo, `VITE_API_URL` apunta a
-  `http://localhost:8000` y `FRONTEND_ORIGINS` permite `http://localhost:5173`.
-  En Vercel se configurará `VITE_API_URL` con la URL HTTPS futura del backend;
-  en Ubuntu, `FRONTEND_ORIGINS` con el origen exacto del frontend publicado.
-- Las claves, incluida `COHERE_API_KEY`, pertenecen únicamente al entorno del
-  backend. No añadir secretos a variables `VITE_*`.
+- **Renderizado rápido con Vite 8:** Compilación ultrarrápida en desarrollo y empaquetado optimizado para producción.
+- **Tipado estricto con TypeScript:** Mayor mantenibilidad, autocompletado y prevención temprana de errores.
+- **Estilos con Tailwind CSS v4:** Diseño utilitario moderno con configuración minimalista integrada mediante plugin oficial de Vite.
+- **Arquitectura modular en React 19:** Componentes funcionales limpios y reutilizables.
+- **Gestión segura de configuración:** Separación clara de variables de entorno mediante `.env.example`, sin exponer credenciales en el código fuente.
 
-El backend actual no depende de Vercel y CORS sólo permite los métodos que
-implementa hoy (`GET`). Al incorporar rutas de carga de archivos habrá que
-ampliarlo de forma explícita. No se ha configurado ningún proyecto, variable
-productiva, servicio de Ubuntu, proxy, túnel, dominio ni despliegue. La forma
-segura de exponer la API por HTTPS y su configuración siguen pendientes.
+---
 
-## Instalación
+## 🖼️ Vista Visual y Arquitectura
 
-Desde la raíz del repositorio, en PowerShell:
+### Arquitectura por Capas
 
-```powershell
-Copy-Item frontend\.env.example frontend\.env.local
-Copy-Item backend\.env.example backend\.env
+El diseño del proyecto separa claramente la capa de presentación (interfaz en React + Tailwind CSS), la capa de construcción y recursos estáticos (Vite + assets optimizados) y el soporte para servicios de servidor (Express + variables de entorno gestionadas externamente).
 
-Push-Location backend
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Pop-Location
+![Diagrama visual de la arquitectura modular por capas](./src/assets/images/project_architecture_overview_1798194851188.jpg)
 
-Push-Location frontend
-npm install
-Pop-Location
+### Entorno de Desarrollo y Flujo de Trabajo
+
+Pensado para ofrecer una experiencia fluida de desarrollo frontend, verificación estática de tipos y entrega continua con estructura clara para colaboradores.
+
+![Entorno de trabajo y flujo de desarrollo del proyecto](./src/assets/images/developer_workspace_preview_1798194852139.jpg)
+
+---
+
+## 🛠️ Tecnologías del Proyecto
+
+| Categoría | Tecnología | Propósito |
+| :--- | :--- | :--- |
+| **Interfaz (UI)** | React 19 | Construcción de componentes declarativos |
+| **Lenguaje** | TypeScript | Tipado estático y seguridad en tiempo de compilación |
+| **Empaquetador** | Vite 8 | Servidor de desarrollo y build de producción |
+| **Estilos** | Tailwind CSS v4 | Sistema de diseño utilitario y responsivo |
+| **Iconografía** | Lucide React | Conjunto de iconos vectoriales ligeros |
+| **Servidor / API** | Express & TSX | Soporte para rutas backend cuando sea necesario |
+| **Configuración** | dotenv | Carga local de variables de entorno sin exponer secretos |
+
+---
+
+## 📂 Estructura de Directorios
+
+```text
+.
+├── .env.example          # Plantilla de variables de entorno (sin valores reales)
+├── .gitignore            # Archivos excluidos del control de versiones
+├── index.html            # Documento HTML de entrada y metadatos SEO
+├── LICENSE               # Archivo de licencia del repositorio
+├── metadata.json         # Metadatos generales de la aplicación
+├── package.json          # Dependencias y scripts de automatización
+├── README.md             # Documentación principal del proyecto
+├── tsconfig.json         # Configuración del compilador TypeScript
+├── vite.config.ts        # Configuración de Vite y gestión de recursos
+└── src/
+    ├── assets/
+    │   └── images/       # Recursos gráficos e ilustraciones del proyecto
+    ├── App.tsx           # Componente raíz de la aplicación
+    ├── index.css         # Hoja de estilos global con Tailwind CSS
+    └── main.tsx          # Punto de montaje de React en el DOM
 ```
 
-En Linux / Ubuntu:
+---
+
+## 📋 Requisitos Previos
+
+Antes de iniciar, asegúrate de contar con las siguientes herramientas instaladas en tu entorno local:
+
+- **Node.js** `>= 20.x`
+- **npm** `>= 10.x` (o gestor compatible)
+- **Git** para el control de versiones
+
+---
+
+## 🚀 Instalación y Ejecución
+
+1. **Clonar el repositorio**
 
 ```bash
-cp frontend/.env.example frontend/.env.local
-cp backend/.env.example backend/.env
-
-cd backend
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-deactivate
-cd ..
-
-cd frontend
-npm install
-cd ..
+git clone <URL_DEL_REPOSITORIO>
+cd <NOMBRE_DEL_DIRECTORIO>
 ```
 
-## Ejecución local
-
-Abre dos terminales desde la raíz del repositorio.
-
-Terminal 1 — backend, en PowerShell:
-
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-
-En Linux / Ubuntu, activa `backend/.venv` y ejecuta:
+2. **Instalar las dependencias**
 
 ```bash
-cd backend
-uvicorn app.main:app --reload
+npm install
 ```
 
-Terminal 2 — frontend:
+3. **Configurar variables de entorno locales**
 
-```powershell
-cd frontend
+Crea un archivo `.env` a partir de la plantilla `.env.example` y completa tus propios valores en local:
+
+```bash
+cp .env.example .env
+```
+
+4. **Iniciar el servidor de desarrollo**
+
+```bash
 npm run dev
 ```
 
-Abre la URL que muestra Vite, normalmente `http://localhost:5173`.
+La aplicación estará disponible en `http://localhost:3000`.
 
-## API disponible
+5. **Compilar para producción**
 
-- `GET http://localhost:8000/health` — estado básico del backend.
-- `GET http://localhost:8000/api/catalog` — catálogo JSON de ejemplo.
-- `GET http://localhost:8000/docs` — documentación interactiva de FastAPI.
-
-Para comprobar la compilación del frontend:
-
-```powershell
-cd frontend
+```bash
 npm run build
 ```
 
-## Ejecución futura en Ubuntu Server
+---
 
-Cuando se autorice preparar el servidor, estos comandos instalan y ejecutan
-solo el backend en un entorno virtual:
+## 🔐 Variables de Entorno
 
-```bash
-cd /ruta/al/proyecto/backend
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+> **Nota de seguridad:** Por razones de seguridad, **este documento no incluye claves, tokens ni credenciales reales**.
 
-El binding a `127.0.0.1` no publica la API en Internet. Para conectarla con
-Vercel habrá que elegir y configurar más adelante una entrada HTTPS apropiada,
-además del servicio de ejecución y sus permisos. No usar `--reload` en
-producción ni exponer el puerto directamente sin revisar la protección del
-host.
+Las variables requeridas se encuentran documentadas únicamente como referencia en el archivo `.env.example`:
 
-## Estructura inicial
+| Variable | Descripción | Obligatoria |
+| :--- | :--- | :--- |
+| `APP_URL` | URL pública donde se despliega la aplicación | Opcional en local |
+| `GEMINI_API_KEY` | Clave de servicio configurada exclusivamente mediante secretos del entorno | Solo si se habilitan funciones de IA en servidor |
 
-```text
-frontend/                 React + Vite
-backend/app/main.py       API FastAPI, CORS y endpoints
-backend/app/data/         Catálogo JSON de ejemplo
-backend/requirements.txt  Dependencias del backend
-```
+- Mantén siempre el archivo `.env` listado en `.gitignore`.
+- Nunca incluyas claves privadas en el código fuente del cliente ni en el historial de commits.
+
+---
+
+## ⚙️ Scripts Disponibles
+
+| Comando | Descripción |
+| :--- | :--- |
+| `npm run dev` | Levanta el servidor de desarrollo en el puerto `3000` |
+| `npm run build` | Genera el bundle optimizado de producción en `dist/` |
+| `npm run preview` | Previsualiza localmente la compilación de producción |
+| `npm run lint` | Ejecuta la verificación de tipos con TypeScript (`tsc --noEmit`) |
+| `npm run clean` | Elimina los artefactos compilados anteriores |
+
+---
+
+## 🛡️ Buenas Prácticas de Seguridad
+
+- Revisar los cambios antes de hacer commit para evitar filtrar archivos `.env` o credenciales.
+- Validar las entradas de usuario y mantener actualizadas las dependencias del proyecto.
+- Gestionar los secretos únicamente a través del proveedor de entorno o despliegue.
+
+---
+
+## Contribuir
+
+- Abrir un issue describiendo la propuesta.
+- Crear un fork y enviar un pull request con tests y descripción clara.
+
+## Licencia
+
+Licencia del proyecto (ej.: MIT). Añadir archivo [LICENSE](./LICENSE) en el repositorio.
 
 ## Autor
 
-### 👨‍💻 **Iván Bazaga**
-
-🚀 Desarrollador Frontend especializado en Angular y ecosistemas 
+👨‍💻 **Iván Bazaga**  
+🚀 Desarrollador Frontend especializado en Angular y ecosistemas  
 
 Estudiante Intermedio con pasión por crear aplicaciones web modernas y eficientes. Este proyecto representa la aplicación práctica de conceptos avanzados.
 
 ### ☎️ Información de Contacto
 
 | Plataforma | Enlace | Descripción |
-|------------|--------|-------------|
-| GitHub | [@IvBanzaga](https://github.com/IvBanzaga/) | Repositorios y proyectos de código |
-| LinkedIn | [Iván Bazaga](https://www.linkedin.com/in/ivan-bazaga-gonzalez/) | Perfil profesional y networking |
-| Email | [ivan.cpweb@gmail.com](mailto:ivan.cpweb@gmail.com) | Contacto directo para oportunidades |
-| Portfolio | [Ivandevs.netlify.app](https://ivandevs.netlify.app/) | Showcase de proyectos y skills |
-| Proyecto | [Creamiproyecto.com](https://creamiproyecto.com/) | Showcase de proyectos y skills |
+| :--- | :--- | :--- |
+| **GitHub** | [@IvBanzaga](https://github.com/IvBanzaga) | Repositorios y proyectos de código |
+| **LinkedIn** | [Iván Bazaga](https://www.linkedin.com/in/ivan-bazaga) | Perfil profesional y networking |
+| **Email** | [ivan.cpweb@gmail.com](mailto:ivan.cpweb@gmail.com) | Contacto directo para oportunidades |
+| **Portfolio** | [Ivandevs.netlify.app](https://ivandevs.netlify.app) | Showcase de proyectos y skills |
+| **Proyecto** | [Creamiproyecto.com](https://creamiproyecto.com) | Showcase de proyectos y skills |
 
 ### 🧰 Stack Tecnológico de Especialización
 
-```
+```text
 Frontend: Java SprinBoot • Astro • Angular 20 • TypeScript • RxJS • Bootstrap 5 • HTML5 • CSS3
 Tools: Angular CLI • Git • VS Code • Prettier • Jasmine • Karma
-Learning: NgRx • PWA • Node.js • Express • Mysql •  Oracle
 ```
-
-**📧 ¿Tienes preguntas o sugerencias?**  
-*¡No dudes en abrir un issue o contactarme directamente!*
