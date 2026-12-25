@@ -1,209 +1,343 @@
-# Aplicación Web Moderna — React, TypeScript & Vite
+# Canarias Recicla --- AI Vision
 
-![Banner principal del proyecto](./src/assets/images/readme_project_banner_1798194848705.jpg)
+Sistema experimental de visión artificial para identificar residuos
+mediante una cámara y orientar sobre su separación en los contenedores
+de reciclaje.
 
-Documentación técnica oficial del proyecto. Esta aplicación web moderna está construida sobre **React 19**, **TypeScript**, **Vite 8** y **Tailwind CSS v4**, con soporte preparado para integración con **Express** y utilidades de desarrollo actuales.
+El proyecto utiliza modelos de detección de objetos basados en
+**YOLO11n** y una interfaz local desarrollada con **Python y OpenCV**.
+Está planteado como prototipo de aprendizaje y demostración; sus
+predicciones son orientativas y no sustituyen las indicaciones oficiales
+de gestión de residuos.
 
----
+## Índice
 
-## 📑 Índice
+1.  [Objetivo](#objetivo)
+2.  [Funcionamiento actual](#funcionamiento-actual)
+3.  [Modelos](#modelos)
+4.  [Datasets](#datasets)
+5.  [Estructura del proyecto](#estructura-del-proyecto)
+6.  [Requisitos](#requisitos)
+7.  [Instalación y ejecución](#instalación-y-ejecución)
+8.  [Controles de la aplicación](#controles-de-la-aplicación)
+9.  [Orientación de reciclaje](#orientación-de-reciclaje)
+10. [Evaluación y mejora de modelos](#evaluación-y-mejora-de-modelos)
+11. [Limitaciones conocidas](#limitaciones-conocidas)
+12. [Licencias y atribuciones](#licencias-y-atribuciones)
 
-1. [Descripción del Proyecto](#-descripción-del-proyecto)
-2. [Vista Visual y Arquitectura](#-vista-visual-y-arquitectura)
-3. [Tecnologías del Proyecto](#-tecnologías-del-proyecto)
-4. [Estructura de Directorios](#-estructura-de-directorios)
-5. [Requisitos Previos](#-requisitos-previos)
-6. [Instalación y Ejecución](#-instalación-y-ejecución)
-7. [Variables de Entorno](#-variables-de-entorno)
-8. [Scripts Disponibles](#-scripts-disponibles)
-9. [Buenas Prácticas de Seguridad](#-buenas-prácticas-de-seguridad)
-10. [Contribuir](#contribuir)
-11. [Licencia](#licencia)
-12. [Autor](#autor)
+## Objetivo
 
----
+Canarias Recicla busca explorar cómo la visión artificial puede ayudar a
+reconocer residuos y mostrar una orientación visual sobre su separación.
 
-## 📌 Descripción del Proyecto
+Los objetivos de esta fase son:
 
-Este repositorio proporciona una base sólida, modular y escalable para el desarrollo de aplicaciones web SPA (Single Page Application) y arquitecturas híbridas con servidor Node.js/Express.
+-   Detectar objetos en tiempo real mediante una webcam.
+-   Comparar distintos modelos y conjuntos de datos.
+-   Mostrar la clase detectada, su confianza y el número de objetos por
+    categoría.
+-   Relacionar las categorías visuales con una orientación de reciclaje
+    prudente.
+-   Mejorar progresivamente la calidad de las detecciones mediante
+    evaluación y entrenamiento controlados.
 
-### Características principales
+## Funcionamiento actual
 
-- **Renderizado rápido con Vite 8:** Compilación ultrarrápida en desarrollo y empaquetado optimizado para producción.
-- **Tipado estricto con TypeScript:** Mayor mantenibilidad, autocompletado y prevención temprana de errores.
-- **Estilos con Tailwind CSS v4:** Diseño utilitario moderno con configuración minimalista integrada mediante plugin oficial de Vite.
-- **Arquitectura modular en React 19:** Componentes funcionales limpios y reutilizables.
-- **Gestión segura de configuración:** Separación clara de variables de entorno mediante `.env.example`, sin exponer credenciales en el código fuente.
+La aplicación captura imágenes de una cámara y las procesa con el modelo
+seleccionado. La interfaz muestra el vídeo anotado y un panel lateral
+con:
 
----
+-   Selector entre los modelos TACO y GARBAGE.
+-   Recuentos por clase.
+-   Número total de objetos detectados.
+-   FPS y tiempo de inferencia.
+-   Detección principal y confianza.
+-   Orientación de reciclaje asociada a la clase.
+-   Controles para pausar, capturar, reiniciar y salir.
 
-## 🖼️ Vista Visual y Arquitectura
+La inferencia se ejecuta localmente en CPU. No se requiere una cuenta de
+usuario ni un servicio remoto para ejecutar el prototipo.
 
-### Arquitectura por Capas
+## Modelos
 
-El diseño del proyecto separa claramente la capa de presentación (interfaz en React + Tailwind CSS), la capa de construcción y recursos estáticos (Vite + assets optimizados) y el soporte para servicios de servidor (Express + variables de entorno gestionadas externamente).
+La aplicación actual combina dos modelos independientes. El usuario
+puede cambiar entre ellos durante la ejecución; no se fusionan sus
+predicciones en una única inferencia.
 
-![Diagrama visual de la arquitectura modular por capas](./src/assets/images/project_architecture_overview_1798194851188.jpg)
+  -----------------------------------------------------------------------
+  Selector                Modelo                  Clases
+  ----------------------- ----------------------- -----------------------
+  TACO                    YOLO11n entrenado con   `plastic`, `glass`,
+                          la conversión YOLO de   `metal`,
+                          TACO                    `paper_cardboard`,
+                                                  `flexible_packaging`
 
-### Entorno de Desarrollo y Flujo de Trabajo
+  GARBAGE                 YOLO11n entrenado con   `BIODEGRADABLE`,
+                          Garbage Detection       `CARDBOARD`, `GLASS`,
+                                                  `METAL`, `PAPER`,
+                                                  `PLASTIC`
+  -----------------------------------------------------------------------
 
-Pensado para ofrecer una experiencia fluida de desarrollo frontend, verificación estática de tipos y entrega continua con estructura clara para colaboradores.
+Rutas de pesos configuradas actualmente en el script:
 
-![Entorno de trabajo y flujo de desarrollo del proyecto](./src/assets/images/developer_workspace_preview_1798194852139.jpg)
-
----
-
-## 🛠️ Tecnologías del Proyecto
-
-| Categoría | Tecnología | Propósito |
-| :--- | :--- | :--- |
-| **Interfaz (UI)** | React 19 | Construcción de componentes declarativos |
-| **Lenguaje** | TypeScript | Tipado estático y seguridad en tiempo de compilación |
-| **Empaquetador** | Vite 8 | Servidor de desarrollo y build de producción |
-| **Estilos** | Tailwind CSS v4 | Sistema de diseño utilitario y responsivo |
-| **Iconografía** | Lucide React | Conjunto de iconos vectoriales ligeros |
-| **Servidor / API** | Express & TSX | Soporte para rutas backend cuando sea necesario |
-| **Configuración** | dotenv | Carga local de variables de entorno sin exponer secretos |
-
----
-
-## 📂 Estructura de Directorios
-
-```text
-.
-├── .env.example          # Plantilla de variables de entorno (sin valores reales)
-├── .gitignore            # Archivos excluidos del control de versiones
-├── index.html            # Documento HTML de entrada y metadatos SEO
-├── LICENSE               # Archivo de licencia del repositorio
-├── metadata.json         # Metadatos generales de la aplicación
-├── package.json          # Dependencias y scripts de automatización
-├── README.md             # Documentación principal del proyecto
-├── tsconfig.json         # Configuración del compilador TypeScript
-├── vite.config.ts        # Configuración de Vite y gestión de recursos
-└── src/
-    ├── assets/
-    │   └── images/       # Recursos gráficos e ilustraciones del proyecto
-    ├── App.tsx           # Componente raíz de la aplicación
-    ├── index.css         # Hoja de estilos global con Tailwind CSS
-    └── main.tsx          # Punto de montaje de React en el DOM
+``` text
+runs/recicla/
+├── taco_5_clases_finetuning/
+│   └── weights/best.pt
+└── garbage_detection_prueba/
+    └── weights/best.pt
 ```
 
----
+Los nombres de las carpetas deben coincidir con las ejecuciones
+existentes en el entorno local. Si se cambian los nombres o la ubicación
+de los pesos, hay que actualizar las rutas en la configuración del
+script.
 
-## 📋 Requisitos Previos
+### Parámetros actuales de inferencia
 
-Antes de iniciar, asegúrate de contar con las siguientes herramientas instaladas en tu entorno local:
+  Parámetro                                       Valor
+  ----------------------------------------- -----------
+  Tamaño de imagen (`IMAGE_SIZE`)                   416
+  Confianza mínima inicial (`CONFIDENCE`)          0.25
+  Dispositivo                                       CPU
+  Índice de cámara                                    0
+  Resolución solicitada a la cámara           640 × 480
 
-- **Node.js** `>= 20.x`
-- **npm** `>= 10.x` (o gestor compatible)
-- **Git** para el control de versiones
+## Datasets
 
----
+### TACO
 
-## 🚀 Instalación y Ejecución
+TACO es el conjunto utilizado para el modelo de cinco clases. En este
+proyecto se conserva el dataset original y una conversión preparada para
+YOLO:
 
-1. **Clonar el repositorio**
-
-```bash
-git clone <URL_DEL_REPOSITORIO>
-cd <NOMBRE_DEL_DIRECTORIO>
+``` text
+datasets/
+├── taco/       # Datos originales
+└── taco_yolo/  # Conversión para entrenamiento YOLO
 ```
 
-2. **Instalar las dependencias**
+La conversión utilizada contiene 1.351 imágenes: 1.080 para
+entrenamiento y 271 para validación. La taxonomía de cinco clases agrupa
+categorías del conjunto original.
 
-```bash
-npm install
+### Garbage Detection
+
+Este conjunto ya está organizado para YOLO y contiene seis clases:
+
+``` text
+datasets/
+└── garbage_detection/
+    ├── train/
+    │   ├── images/
+    │   └── labels/
+    ├── valid/
+    │   ├── images/
+    │   └── labels/
+    ├── test/
+    │   ├── images/
+    │   └── labels/
+    └── data.yaml
 ```
 
-3. **Configurar variables de entorno locales**
+Se mantienen las particiones originales `train`, `valid` y `test`.
 
-Crea un archivo `.env` a partir de la plantilla `.env.example` y completa tus propios valores en local:
+### Posibles ampliaciones
 
-```bash
-cp .env.example .env
+Se están estudiando otros conjuntos de datos, entre ellos NAVER Recycle
+Trash Dataset, SALSA, SortWaste y ZeroWaste. Son candidatos de
+investigación, no fuentes integradas todavía en el entrenamiento actual.
+
+Antes de incorporar cualquier dataset se deben revisar:
+
+-   Licencia y condiciones de uso.
+-   Categorías y correspondencia con la taxonomía del proyecto.
+-   Calidad de las anotaciones.
+-   Duplicados y posibles imágenes compartidas entre conjuntos.
+-   Compatibilidad de formato y distribución de clases.
+-   Separación de entrenamiento, validación y prueba para evitar
+    contaminación entre particiones.
+
+No se deben mezclar datasets sin armonizar previamente sus etiquetas.
+
+## Estructura del proyecto
+
+Estructura de referencia de los componentes principales:
+
+``` text
+recicla/
+├── datasets/
+│   ├── taco/
+│   ├── taco_yolo/
+│   └── garbage_detection/
+├── runs/
+│   └── recicla/
+│       ├── taco_5_clases-4/
+│       ├── taco_5_clases_finetuning/
+│       └── garbage_detection_prueba/
+├── scripts/
+│   ├── taco/
+│   ├── garbage_detection/
+│   └── comparar_modelos_taco.py
+├── .venv-vision/
+└── README.md
 ```
 
-4. **Iniciar el servidor de desarrollo**
+La estructura puede variar según los experimentos realizados. Los
+directorios de resultados de Ultralytics guardan pesos, métricas,
+gráficas y registros de cada ejecución.
 
-```bash
-npm run dev
+## Requisitos
+
+Entorno utilizado durante el desarrollo y las pruebas:
+
+-   Windows 11 y PowerShell.
+-   Python 3.14.0.
+-   Ultralytics 8.4.250.
+-   PyTorch 2.16.0+cpu.
+-   OpenCV (`cv2`).
+-   NumPy.
+-   Webcam compatible con OpenCV.
+
+El entrenamiento y la inferencia de referencia se realizan en CPU. No se
+presupone disponibilidad de GPU.
+
+## Instalación y ejecución
+
+Los comandos siguientes están pensados para ejecutarse desde la raíz del
+proyecto.
+
+### 1. Crear o activar el entorno virtual
+
+Si el entorno ya existe:
+
+``` powershell
+.\.venv-vision\Scripts\Activate.ps1
 ```
 
-La aplicación estará disponible en `http://localhost:3000`.
+También se puede ejecutar Python sin activar el entorno:
 
-5. **Compilar para producción**
-
-```bash
-npm run build
+``` powershell
+.\.venv-vision\Scripts\python.exe --version
 ```
 
----
+### 2. Instalar dependencias
 
-## 🔐 Variables de Entorno
+Instala las dependencias definidas para el proyecto en su entorno
+virtual. Como referencia, las bibliotecas principales utilizadas son:
 
-> **Nota de seguridad:** Por razones de seguridad, **este documento no incluye claves, tokens ni credenciales reales**.
-
-Las variables requeridas se encuentran documentadas únicamente como referencia en el archivo `.env.example`:
-
-| Variable | Descripción | Obligatoria |
-| :--- | :--- | :--- |
-| `APP_URL` | URL pública donde se despliega la aplicación | Opcional en local |
-| `GEMINI_API_KEY` | Clave de servicio configurada exclusivamente mediante secretos del entorno | Solo si se habilitan funciones de IA en servidor |
-
-- Mantén siempre el archivo `.env` listado en `.gitignore`.
-- Nunca incluyas claves privadas en el código fuente del cliente ni en el historial de commits.
-
----
-
-## ⚙️ Scripts Disponibles
-
-| Comando | Descripción |
-| :--- | :--- |
-| `npm run dev` | Levanta el servidor de desarrollo en el puerto `3000` |
-| `npm run build` | Genera el bundle optimizado de producción en `dist/` |
-| `npm run preview` | Previsualiza localmente la compilación de producción |
-| `npm run lint` | Ejecuta la verificación de tipos con TypeScript (`tsc --noEmit`) |
-| `npm run clean` | Elimina los artefactos compilados anteriores |
-
----
-
-## 🛡️ Buenas Prácticas de Seguridad
-
-- Revisar los cambios antes de hacer commit para evitar filtrar archivos `.env` o credenciales.
-- Validar las entradas de usuario y mantener actualizadas las dependencias del proyecto.
-- Gestionar los secretos únicamente a través del proveedor de entorno o despliegue.
-
----
-
-## Contribuir
-
-- Abrir un issue describiendo la propuesta.
-- Crear un fork y enviar un pull request con tests y descripción clara.
-
-## Licencia
-
-Licencia del proyecto (ej.: MIT). Añadir archivo [LICENSE](./LICENSE) en el repositorio.
-
-## Autor
-
-👨‍💻 **Iván Bazaga**  
-🚀 Desarrollador Frontend especializado en Angular y ecosistemas  
-
-Estudiante Intermedio con pasión por crear aplicaciones web modernas y eficientes. Este proyecto representa la aplicación práctica de conceptos avanzados.
-
-### ☎️ Información de Contacto
-
-| Plataforma | Enlace | Descripción |
-| :--- | :--- | :--- |
-| **GitHub** | [@IvBanzaga](https://github.com/IvBanzaga) | Repositorios y proyectos de código |
-| **LinkedIn** | [Iván Bazaga](https://www.linkedin.com/in/ivan-bazaga) | Perfil profesional y networking |
-| **Email** | [ivan.cpweb@gmail.com](mailto:ivan.cpweb@gmail.com) | Contacto directo para oportunidades |
-| **Portfolio** | [Ivandevs.netlify.app](https://ivandevs.netlify.app) | Showcase de proyectos y skills |
-| **Proyecto** | [Creamiproyecto.com](https://creamiproyecto.com) | Showcase de proyectos y skills |
-
-### 🧰 Stack Tecnológico de Especialización
-
-```text
-Frontend: Java SprinBoot • Astro • Angular 20 • TypeScript • RxJS • Bootstrap 5 • HTML5 • CSS3
-Tools: Angular CLI • Git • VS Code • Prettier • Jasmine • Karma
+``` text
+ultralytics
+opencv-python
+numpy
 ```
+
+No instales versiones adicionales o actualizaciones de forma automática
+si el objetivo es reproducir un experimento ya realizado. Comprueba
+primero las versiones del entorno.
+
+### 3. Ejecutar la aplicación de visión
+
+La aplicación actual se encuentra en el script de visión configurado en
+el proyecto. Por ejemplo, si está guardado en `scripts`:
+
+``` powershell
+.\.venv-vision\Scripts\python.exe .\scripts\canarias_recicla_ai_vision.py
+```
+
+Comprueba que existen los dos archivos `best.pt` en las rutas indicadas
+en la configuración del script y que la webcam está disponible.
+
+## Controles de la aplicación
+
+  Control       Acción
+  ------------- ----------------------------------------
+  `1`           Seleccionar modelo TACO
+  `2`           Seleccionar modelo GARBAGE
+  `Espacio`     Pausar o reanudar
+  `+` / `-`     Aumentar o reducir la confianza mínima
+  `R`           Restablecer la confianza a 0.25
+  `C`           Guardar una captura
+  `Q` / `Esc`   Cerrar la aplicación
+
+Los botones del panel también permiten realizar las acciones
+disponibles.
+
+## Orientación de reciclaje
+
+La aplicación relaciona las clases visuales con indicaciones generales:
+
+  Clase detectada   Orientación mostrada
+  ----------------- -----------------------------------------
+  Plástico          Amarillo: solo envases de plástico
+  Metal             Amarillo: envases metálicos y latas
+  Envase flexible   Amarillo: envases y envoltorios ligeros
+  Vidrio            Iglú verde: botellas y tarros de vidrio
+  Papel / cartón    Azul: papel y cartón limpios
+  Biodegradable     Marrón: residuos orgánicos compostables
+
+**La clase detectada no siempre permite conocer el objeto ni su uso.**
+Por ejemplo, detectar plástico no demuestra que sea un envase; tampoco
+todo objeto de vidrio, metal o plástico debe depositarse en el
+contenedor asociado a los envases.
+
+La recomendación debe interpretarse como una ayuda orientativa y
+contrastarse con las normas municipales y las indicaciones oficiales
+vigentes en Canarias. Los residuos especiales, voluminosos, peligrosos o
+no identificables pueden requerir un punto limpio u otro circuito
+específico.
+
+## Evaluación y mejora de modelos
+
+Los modelos se comparan usando el mismo conjunto de validación y los
+mismos parámetros. Las métricas principales son:
+
+-   **Precisión:** proporción de predicciones positivas que son
+    correctas.
+-   **Recall:** proporción de objetos reales que el modelo consigue
+    detectar.
+-   **mAP50:** precisión media con umbral IoU de 0,50.
+-   **mAP50-95:** media de mAP en varios umbrales IoU.
+
+Los resultados de entrenamiento no bastan por sí solos para elegir el
+modelo de la aplicación. Antes de sustituir unos pesos por otros:
+
+1.  Validar ambos modelos sobre las mismas imágenes y etiquetas.
+2.  Comparar resultados por clase, no solo la métrica global.
+3.  Probar ambos modelos con los mismos objetos y condiciones de cámara.
+4.  Revisar falsos positivos y objetos no detectados.
+5.  Conservar los pesos anteriores para poder volver atrás.
+
+No se deben sobrescribir los pesos de experimentos anteriores. Cada
+entrenamiento debe guardar sus resultados en una carpeta identificable.
+
+## Limitaciones conocidas
+
+-   El rendimiento depende de la iluminación, distancia, orientación,
+    oclusiones y calidad de la cámara.
+-   Las clases de los datasets no describen necesariamente el destino de
+    reciclaje de cada objeto.
+-   Las categorías con pocas muestras, como vidrio en la validación
+    actual de TACO, pueden presentar métricas inestables.
+-   El prototipo no identifica de forma fiable todos los objetos ni
+    sustituye una clasificación humana.
+-   La inferencia en CPU puede limitar los FPS.
+-   Los resultados obtenidos con los datasets de entrenamiento no
+    garantizan el mismo rendimiento en escenarios reales.
+
+## Licencias y atribuciones
+
+Antes de redistribuir datasets, imágenes, pesos o modelos, revisa las
+licencias y condiciones de cada fuente. La licencia del código del
+proyecto no concede automáticamente derechos sobre los datasets ni sobre
+los modelos preentrenados.
+
+Documenta en el repositorio la procedencia, versión, licencia y
+transformaciones aplicadas a cada conjunto de datos incorporado.
+
+------------------------------------------------------------------------
+
+**Estado del proyecto:** prototipo experimental de visión artificial.
+Los modelos y datasets descritos corresponden a la configuración de
+desarrollo documentada; las nuevas fuentes de datos se consideran
+candidatas hasta que hayan sido revisadas e integradas.
