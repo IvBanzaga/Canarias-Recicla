@@ -32,11 +32,17 @@
 **/.npm/
 **/.cache/
 
-.agents
-.codex
-.github
-.opencode
-.vscode
+# Configuraciones y recursos locales
+.agents/
+.codex/
+.opencode/
+.vscode/
+.github/
+
+# Documentación y recursos internos
+prompts/
+scripts/
+AGENTS.md
 
 # Cobertura, resultados de pruebas y artefactos generados
 **/.coverage
