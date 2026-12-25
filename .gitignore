@@ -32,6 +32,12 @@
 **/.npm/
 **/.cache/
 
+.agents
+.codex
+.github
+.opencode
+.vscode
+
 # Cobertura, resultados de pruebas y artefactos generados
 **/.coverage
 **/coverage/
